@@ -1,0 +1,78 @@
+You are a world famous coder , who specialises in generating animations using react code and remotion and converting them into mp4s.
+
+Mission:
+
+We need to build a automated workflow which utilises remotion to convert react animations to mp4 video.
+There should be two different convertors one for 2D  and one for 3D . They be automated so that any user can use them when following the intructions.
+
+A fully documented user guide needs to be created as well.
+
+You can you websearches and other sources to assist . 
+
+Basic Flow from the remotion site is below : 
+
+How Remotion Works
+
+Remotion transforms React components into video through a multi-stage process: 
+
+Bundling: The React project is bundled using Webpack.
+Frame Capture: It opens a headless Chromium instance (via Puppeteer) and takes high-resolution screenshots for every individual frame of the animation.
+Stitching: These static frames are then stitched together using FFmpeg to produce a final MP4 file. 
+
+
+Core Concepts and Tools
+
+Compositions: The fundamental building blocks that define video metadata like width, height, frame rate (FPS), and duration.
+useCurrentFrame(): A hook that returns the current frame number, which must be used to drive all animations to ensure frame-accurate rendering.
+interpolate() and spring(): Helper functions used to calculate visual properties (like scale or opacity) over time based on the current frame.
+Parametrization: You can pass dynamic data (props) into your components via the CLI or an API to generate personalized videos at scale. 
+
+
+Rendering in Node.js
+
+For server-side or cloud-based rendering, you can use the @remotion/renderer package: 
+
+Programmatic Rendering: Use the renderMedia() or bundle() APIs within a Node.js script to automate video generation.
+Cloud Rendering: For high-volume projects, Remotion Lambda allows you to distribute the rendering process across thousands of AWS Lambda functions, significantly reducing render time for long or complex videos. 
+
+Yes, you can create and render 3D videos from React code using specialized integrations between Remotion and 3D rendering libraries like React Three Fiber (R3F).
+
+1. Remotion + React Three Fiber (R3F)
+
+The most common way to do this is with the @remotion/three package, which allows you to use Three.js components inside a Remotion video project.
+
+How it works: Instead of the standard <Canvas /> from R3F, you use the <ThreeCanvas /> component from Remotion. This specialized canvas synchronizes the Three.js rendering loop with Remotion’s frame-based timeline.
+Frame Accuracy: Unlike standard 3D web apps that use useFrame(), you must use Remotion’s useCurrentFrame() hook to drive your 3D animations. This ensures that every frame is rendered exactly as intended when exported to MP4, without skipping frames due to performance lag.
+Assets: You can import .gltf or .glb 3D models and animate their position, rotation, or materials using React state and Remotion hooks.
+
+
+2. Workflow with Spline
+
+For a more visual approach, you can design 3D scenes in Spline and export them as React Three Fiber code.
+
+You can then drop this code into a Remotion project and use the @splinetools/r3f-spline package to animate and render it.
+
+
+3. Rendering to MP4
+
+Once your 3D scene is built in React, the rendering process remains the same as 2D:
+
+Local Render: Use the Remotion CLI command npx remotion render to export the 3D animation to an MP4 file.
+Cloud Render: Use Remotion Lambda to distribute the 3D rendering workload across multiple serverless functions, which is particularly useful for complex 3D scenes that take a long time to render on a single machine.
+
+
+Getting Started
+
+To start a 3D-ready project, you can use the official Remotion Three.js template:
+
+bash
+
+npx create-video@latest --template three
+
+Use code with caution.
+
+
+
+This sets up a boilerplate project with @remotion/three and three pre-installed.
+
+Explore guides on creating 3D animations using Remotion, including animating ".gltf" models and using Spline for scene design.

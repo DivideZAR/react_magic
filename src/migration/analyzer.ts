@@ -1,0 +1,448 @@
+import * as ts from 'typescript';
+import * as fs from 'fs';
+import * as path from 'path';
+import type {
+  AnimationLibrary,
+  AnimationType,
+  ParsedAnimation,
+  FileAnalysisResult,
+  AnimationProperty,
+  AnimationConfig,
+  Keyframe,
+} from './types';
+
+export class AnimationAnalyzer {
+  private sourceFile: ts.SourceFile;
+  private filePath: string;
+  private animations: ParsedAnimation[] = [];
+  private warnings: string[] = [];
+
+  constructor(filePath: string, sourceCode: string) {
+    this.filePath = filePath;
+    this.sourceFile = ts.createSourceFile(filePath, sourceCode, ts.ScriptTarget.Latest, true);
+  }
+
+  analyze(): FileAnalysisResult {
+    this.animations = [];
+    this.warnings = [];
+
+    ts.forEachChild(this.sourceFile, (node) => {
+      this.analyzeNode(node);
+    });
+
+    return {
+      file: this.filePath,
+      animations: this.animations,
+      hasAnimations: this.animations.length > 0,
+      requiresRemotion: this.animations.length > 0,
+      warnings: this.warnings,
+    };
+  }
+
+  private analyzeNode(node: ts.Node): void {
+    if (ts.isImportDeclaration(node)) {
+      this.analyzeImports(node);
+    } else if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+      this.analyzeJSXElement(node);
+    } else if (ts.isCallExpression(node)) {
+      this.analyzeCallExpression(node);
+    } else if (ts.isTaggedTemplateExpression(node)) {
+      this.analyzeStyledComponents(node);
+    }
+
+    ts.forEachChild(node, (child) => this.analyzeNode(child));
+  }
+
+  private analyzeImports(node: ts.ImportDeclaration): void {
+    const importSource = node.moduleSpecifier.getText().replace(/['"]/g, '');
+
+    if (
+      importSource.includes('framer-motion') ||
+      importSource.includes('@emotion/styled') ||
+      importSource.includes('styled-components') ||
+      importSource.includes('gsap') ||
+      importSource.includes('@react-spring')
+    ) {
+    }
+  }
+
+  private analyzeJSXElement(node: ts.JsxElement | ts.JsxSelfClosingElement): void {
+    const tagName = this.getTagName(node);
+
+    if (this.isMotionComponent(tagName)) {
+      this.analyzeMotionElement(node, tagName);
+    } else if (this.isAnimatedComponent(tagName)) {
+      this.animateAnimatedElement(node, tagName);
+    } else if (this.hasStyleAnimation(node)) {
+      this.analyzeStyleAnimation(node, tagName);
+    }
+  }
+
+  private analyzeMotionElement(
+    node: ts.JsxElement | ts.JsxSelfClosingElement,
+    tagName: string
+  ): void {
+    const animateAttr = this.getAttribute(node, 'animate');
+    const transitionAttr = this.getAttribute(node, 'transition');
+    const initialAttr = this.getAttribute(node, 'initial');
+
+    if (!animateAttr) return;
+
+    const animateProps = this.parseJSXObjectExpression(animateAttr);
+    const transitionProps = transitionAttr
+      ? this.parseJSXObjectExpression(transitionAttr)
+      : { duration: 0.5, ease: 'easeInOut' };
+
+    const properties: AnimationProperty[] = [];
+
+    if (animateProps.opacity !== undefined) {
+      properties.push({
+        name: 'opacity',
+        value: animateProps.opacity,
+      });
+    }
+
+    if (animateProps.x !== undefined) {
+      properties.push({
+        name: 'x',
+        value: animateProps.x,
+        unit: 'px',
+      });
+    }
+
+    if (animateProps.y !== undefined) {
+      properties.push({
+        name: 'y',
+        value: animateProps.y,
+        unit: 'px',
+      });
+    }
+
+    if (animateProps.scale !== undefined) {
+      properties.push({
+        name: 'scale',
+        value: animateProps.scale,
+      });
+    }
+
+    if (animateProps.rotate !== undefined) {
+      properties.push({
+        name: 'rotate',
+        value: animateProps.rotate,
+        unit: 'deg',
+      });
+    }
+
+    if (properties.length > 0) {
+      const config: AnimationConfig = {
+        duration: (transitionProps.duration || 0.5) * 1000,
+        easing: transitionProps.ease || 'easeInOut',
+        delay: transitionProps.delay || 0,
+      };
+
+      this.animations.push({
+        library: 'framer-motion',
+        type: this.detectAnimationType(properties),
+        target: tagName,
+        properties,
+        config,
+        location: this.getLocation(node),
+      });
+    }
+  }
+
+  private animateAnimatedElement(
+    node: ts.JsxElement | ts.JsxSelfClosingElement,
+    tagName: string
+  ): void {
+    const styleAttr = this.getAttribute(node, 'style');
+    if (!styleAttr) return;
+
+    const styleProps = this.parseJSXObjectExpression(styleAttr);
+    const properties: AnimationProperty[] = [];
+
+    if (styleProps.opacity !== undefined) {
+      properties.push({
+        name: 'opacity',
+        value: styleProps.opacity,
+      });
+    }
+
+    if (styleProps.transform !== undefined) {
+      properties.push({
+        name: 'transform',
+        value: styleProps.transform,
+      });
+    }
+
+    if (properties.length > 0) {
+      this.animations.push({
+        library: 'react-spring',
+        type: this.detectAnimationType(properties),
+        target: tagName,
+        properties,
+        config: {
+          duration: 1000,
+          easing: 'easeInOut',
+        },
+        location: this.getLocation(node),
+      });
+    }
+  }
+
+  private analyzeStyleAnimation(
+    node: ts.JsxElement | ts.JsxSelfClosingElement,
+    tagName: string
+  ): void {
+    const styleAttr = this.getAttribute(node, 'style');
+    if (!styleAttr) return;
+
+    const styleProps = this.parseJSXObjectExpression(styleAttr);
+    const properties: AnimationProperty[] = [];
+
+    if (styleProps.animation !== undefined) {
+      const animationValue = styleProps.animation as string;
+      const parts = animationValue.split(/\s+/);
+      const duration = parseFloat(parts[1]) || 1;
+      const easing = parts[2] || 'ease';
+
+      properties.push({
+        name: 'animation',
+        value: parts[0],
+      });
+
+      this.animations.push({
+        library: 'css',
+        type: 'keyframe',
+        target: tagName,
+        properties,
+        config: {
+          duration: duration * 1000,
+          easing,
+        },
+        location: this.getLocation(node),
+      });
+    }
+
+    if (styleProps.transition !== undefined) {
+      this.warnings.push(
+        `CSS transitions detected in ${this.getLocation(node).file}:${
+          this.getLocation(node).line
+        }. Manual review required.`
+      );
+    }
+  }
+
+  private analyzeCallExpression(node: ts.CallExpression): void {
+    const expression = node.expression.getText();
+
+    if (expression.startsWith('gsap.')) {
+      this.analyzeGSAPCall(node, expression);
+    }
+  }
+
+  private analyzeGSAPCall(node: ts.CallExpression, expression: string): void {
+    if (expression === 'gsap.to' || expression === 'gsap.from') {
+      const args = node.arguments;
+      if (args.length >= 2 && ts.isObjectLiteralExpression(args[1])) {
+        const config = this.parseObjectExpression(args[1]);
+        const properties: AnimationProperty[] = [];
+
+        Object.keys(config).forEach((key) => {
+          if (['x', 'y', 'scale', 'rotation', 'opacity'].includes(key)) {
+            properties.push({
+              name: key,
+              value: config[key] as number,
+              unit: key === 'rotation' ? 'deg' : 'px',
+            });
+          }
+        });
+
+        if (properties.length > 0) {
+          this.animations.push({
+            library: 'gsap',
+            type: this.detectAnimationType(properties),
+            target: args[0].getText(),
+            properties,
+            config: {
+              duration: (config.duration as number) * 1000 || 1000,
+              easing: (config.ease as string) || 'power1.inOut',
+            },
+            location: this.getLocation(node),
+          });
+        }
+      }
+    } else if (expression === 'gsap.timeline') {
+      this.warnings.push(
+        `GSAP timeline detected at ${this.getLocation(node).file}:${
+          this.getLocation(node).line
+        }. Complex timeline migrations may require manual adjustment.`
+      );
+    }
+  }
+
+  private analyzeStyledComponents(node: ts.TaggedTemplateExpression): void {
+    const tag = node.tag.getText();
+    if (tag.startsWith('styled.')) {
+      const template = node.template.getText();
+      if (template.includes('@keyframes') || template.includes('animation')) {
+        this.warnings.push(
+          `CSS animation in styled-components detected at ${
+            this.getLocation(node).file
+          }. Manual review required.`
+        );
+      }
+    }
+  }
+
+  private getTagName(node: ts.JsxElement | ts.JsxSelfClosingElement): string {
+    if (ts.isJsxElement(node)) {
+      return node.openingElement.tagName.getText();
+    }
+    return node.tagName.getText();
+  }
+
+  private getAttribute(
+    node: ts.JsxElement | ts.JsxSelfClosingElement,
+    name: string
+  ): ts.JsxAttribute | null {
+    const openingElement = ts.isJsxElement(node) ? node.openingElement : node;
+
+    for (const attr of openingElement.attributes.properties) {
+      if (ts.isJsxAttribute(attr) && attr.name.getText() === name) {
+        return attr;
+      }
+    }
+    return null;
+  }
+
+  private parseJSXObjectExpression(attr: ts.JsxAttribute): Record<string, any> {
+    const value = attr.initializer;
+    if (!value || !ts.isJsxExpression(value)) return {};
+
+    const expression = value.expression;
+    if (!expression || !ts.isObjectLiteralExpression(expression)) return {};
+
+    return this.parseObjectExpression(expression);
+  }
+
+  private parseObjectExpression(node: ts.ObjectLiteralExpression): Record<string, any> {
+    const result: Record<string, any> = {};
+
+    for (const prop of node.properties) {
+      if (ts.isPropertyAssignment(prop)) {
+        const key = prop.name.getText();
+        if (prop.initializer) {
+          const value = this.parsePropertyValue(prop.initializer);
+          result[key] = value;
+        }
+      } else if (ts.isShorthandPropertyAssignment(prop)) {
+        result[prop.name.getText()] = prop.name.getText();
+      }
+    }
+
+    return result;
+  }
+
+  private parsePropertyValue(node: ts.Expression): any {
+    if (ts.isNumericLiteral(node)) {
+      return parseFloat(node.text);
+    } else if (ts.isStringLiteral(node)) {
+      return node.text;
+    } else if (ts.isObjectLiteralExpression(node)) {
+      return this.parseObjectExpression(node);
+    } else if (ts.isArrayLiteralExpression(node)) {
+      return node.elements.map((el) => (el ? this.parsePropertyValue(el as ts.Expression) : null));
+    } else if (ts.isIdentifier(node)) {
+      return node.text;
+    }
+    return node.getText();
+  }
+
+  private isMotionComponent(tagName: string): boolean {
+    return tagName.startsWith('motion.');
+  }
+
+  private isAnimatedComponent(tagName: string): boolean {
+    return tagName.startsWith('animated.');
+  }
+
+  private hasStyleAnimation(node: ts.JsxElement | ts.JsxSelfClosingElement): boolean {
+    const styleAttr = this.getAttribute(node, 'style');
+    if (!styleAttr) return false;
+
+    const styleProps = this.parseJSXObjectExpression(styleAttr);
+    return !!(styleProps.animation || styleProps.transition || styleProps.transform);
+  }
+
+  private detectAnimationType(properties: AnimationProperty[]): AnimationType {
+    const names = properties.map((p) => p.name);
+
+    if (names.includes('opacity')) return 'fade';
+    if (names.includes('x') || names.includes('y')) return 'slide';
+    if (names.includes('scale')) return 'scale';
+    if (names.includes('rotation') || names.includes('rotate')) return 'rotate';
+    if (names.includes('animation')) return 'keyframe';
+    return 'custom';
+  }
+
+  private getLocation(node: ts.Node): { file: string; line: number; column: number } {
+    const sourceFile = this.sourceFile;
+    const { line, character } = sourceFile.getLineAndCharacterOfPosition(node.getStart());
+    return {
+      file: this.filePath,
+      line: line + 1,
+      column: character + 1,
+    };
+  }
+
+  static analyzeDirectory(dirPath: string): FileAnalysisResult[] {
+    const results: FileAnalysisResult[] = [];
+    const files = this.getTsFiles(dirPath);
+
+    for (const file of files) {
+      const sourceCode = fs.readFileSync(file, 'utf-8');
+      const analyzer = new AnimationAnalyzer(file, sourceCode);
+      const result = analyzer.analyze();
+      if (result.hasAnimations) {
+        results.push(result);
+      }
+    }
+
+    return results;
+  }
+
+  static analyzeFile(filePath: string): FileAnalysisResult {
+    const sourceCode = fs.readFileSync(filePath, 'utf-8');
+    const analyzer = new AnimationAnalyzer(filePath, sourceCode);
+    return analyzer.analyze();
+  }
+
+  private static getTsFiles(dirPath: string, files: string[] = []): string[] {
+    const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+
+    for (const entry of entries) {
+      const fullPath = path.join(dirPath, entry.name);
+
+      if (entry.isDirectory()) {
+        if (
+          entry.name !== 'node_modules' &&
+          entry.name !== '.git' &&
+          entry.name !== 'dist' &&
+          entry.name !== 'build'
+        ) {
+          this.getTsFiles(fullPath, files);
+        }
+      } else if (
+        entry.name.endsWith('.tsx') ||
+        entry.name.endsWith('.ts') ||
+        entry.name.endsWith('.jsx') ||
+        entry.name.endsWith('.js')
+      ) {
+        files.push(fullPath);
+      }
+    }
+
+    return files;
+  }
+}
