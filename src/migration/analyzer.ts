@@ -16,6 +16,7 @@ export class AnimationAnalyzer {
   private filePath: string;
   private animations: ParsedAnimation[] = [];
   private warnings: string[] = [];
+  private reactSpringAnimations: ParsedAnimation[] = [];
 
   constructor(filePath: string, sourceCode: string) {
     this.filePath = filePath;
@@ -25,15 +26,19 @@ export class AnimationAnalyzer {
   analyze(): FileAnalysisResult {
     this.animations = [];
     this.warnings = [];
+    this.reactSpringAnimations = [];
 
     ts.forEachChild(this.sourceFile, (node) => {
       this.analyzeNode(node);
     });
 
+    // Merge React Spring animations with regular animations
+    this.animations = [...this.animations, ...this.reactSpringAnimations];
+
     return {
       file: this.filePath,
-      animations: this.animations,
       hasAnimations: this.animations.length > 0,
+      animations: this.animations,
       requiresRemotion: this.animations.length > 0,
       warnings: this.warnings,
     };
@@ -48,6 +53,8 @@ export class AnimationAnalyzer {
       this.analyzeCallExpression(node);
     } else if (ts.isTaggedTemplateExpression(node)) {
       this.analyzeStyledComponents(node);
+    } else if (ts.isVariableStatement(node)) {
+      this.analyzeVariableStatement(node);
     }
 
     ts.forEachChild(node, (child) => this.analyzeNode(child));
@@ -155,6 +162,17 @@ export class AnimationAnalyzer {
     node: ts.JsxElement | ts.JsxSelfClosingElement,
     tagName: string
   ): void {
+    // If we have stored React Spring animations from useSpring calls,
+    // use them for animated components
+    if (this.reactSpringAnimations.length > 0) {
+      const springAnimation = this.reactSpringAnimations[0];
+      springAnimation.target = tagName; // Update target with actual tag name
+      springAnimation.location = this.getLocation(node); // Update location
+      this.animations.push(springAnimation);
+      this.reactSpringAnimations = []; // Clear after using
+      return;
+    }
+
     const styleAttr = this.getAttribute(node, 'style');
     if (!styleAttr) return;
 
@@ -238,6 +256,79 @@ export class AnimationAnalyzer {
 
     if (expression.startsWith('gsap.')) {
       this.analyzeGSAPCall(node, expression);
+    } else if (expression === 'useSpring') {
+      this.analyzeUseSpringCall(node);
+    }
+  }
+
+  private analyzeVariableStatement(node: ts.VariableStatement): void {
+    for (const declaration of node.declarationList.declarations) {
+      if (
+        ts.isVariableDeclaration(declaration) &&
+        declaration.initializer &&
+        ts.isCallExpression(declaration.initializer) &&
+        declaration.initializer.expression.getText() === 'useSpring'
+      ) {
+        this.analyzeUseSpringCall(declaration.initializer);
+      }
+    }
+  }
+
+  private analyzeUseSpringCall(node: ts.CallExpression): void {
+    if (node.arguments.length > 0 && ts.isObjectLiteralExpression(node.arguments[0])) {
+      const config = this.parseObjectExpression(node.arguments[0]);
+      const properties: AnimationProperty[] = [];
+
+      if (config.opacity !== undefined) {
+        properties.push({
+          name: 'opacity',
+          value: config.opacity,
+        });
+      }
+
+      if (config.x !== undefined) {
+        properties.push({
+          name: 'x',
+          value: config.x,
+          unit: 'px',
+        });
+      }
+
+      if (config.y !== undefined) {
+        properties.push({
+          name: 'y',
+          value: config.y,
+          unit: 'px',
+        });
+      }
+
+      if (config.scale !== undefined) {
+        properties.push({
+          name: 'scale',
+          value: config.scale,
+        });
+      }
+
+      if (config.rotate !== undefined || config.rotation !== undefined) {
+        properties.push({
+          name: 'rotate',
+          value: config.rotate || config.rotation,
+        });
+      }
+
+      if (properties.length > 0) {
+        this.reactSpringAnimations.push({
+          library: 'react-spring',
+          type: this.detectAnimationType(properties),
+          target: 'animated.div', // Default target, will be updated when JSX is analyzed
+          properties,
+          config: {
+            duration: 1000,
+            easing: 'easeInOut',
+          },
+          location: this.getLocation(node),
+        });
+      }
     }
   }
 
