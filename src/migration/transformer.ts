@@ -167,10 +167,23 @@ export class ASTTransformer {
     const interpolations = this.generateInterpolationCode();
 
     if (ts.isFunctionDeclaration(node)) {
+      // Transform the existing statements to update JSX elements
+      const transformedStatements = node.body?.statements
+        ? node.body.statements.map((stmt) => {
+            const visitor: ts.Visitor = (child) => {
+              if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) {
+                return this.transformJSXElement(child, context);
+              }
+              return ts.visitEachChild(child, visitor, context);
+            };
+            return ts.visitNode(stmt, visitor) as ts.Statement;
+          })
+        : [];
+
       const newBody = ts.factory.createBlock([
         useCurrentFrameHook,
         ...interpolations,
-        ...(node.body?.statements ?? []),
+        ...transformedStatements,
       ]);
 
       return ts.factory.updateFunctionDeclaration(
@@ -181,24 +194,6 @@ export class ASTTransformer {
         node.typeParameters,
         node.parameters,
         node.type,
-        newBody
-      );
-    } else if (ts.isArrowFunction(node)) {
-      const newBody = ts.factory.createBlock([
-        useCurrentFrameHook,
-        ...interpolations,
-        ...(ts.isBlock(node.body)
-          ? (node.body as ts.Block).statements
-          : [ts.factory.createExpressionStatement(node.body as ts.Expression)]),
-      ]);
-
-      return ts.factory.updateArrowFunction(
-        node,
-        node.modifiers,
-        node.typeParameters,
-        node.parameters,
-        node.type,
-        node.equalsGreaterThanToken,
         newBody
       );
     }
