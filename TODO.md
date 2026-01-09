@@ -41,7 +41,12 @@
 
 - [x] **Enhanced Property Mapping**: Add support for `skew`, `borderRadius`, `boxShadow`, and color interpolations.
 
-- [ ] **SVG Animation Support**: Automate migration of SVG-specific animation properties.
+- [ ] **SVG Animation Support**: Automate migration of SVG-specific animation properties. 🚧 **IN PROGRESS**
+  - [ ] Add SVG properties to analyzer (`stroke`, `fill`, `pathLength`).
+
+  - [ ] Implement `interpolate` for numeric SVG attributes.
+
+  - [ ] Implement `interpolateColors` for stroke/fill.
 
 ### 📐 3D & Technical Debt
 

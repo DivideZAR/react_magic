@@ -500,7 +500,20 @@ export class ASTTransformer {
     // Add animated properties as attributes for non-CSS animations
     if (animation.library !== 'css') {
       animation.properties.forEach((prop) => {
-        if (['opacity', 'x', 'y', 'scale', 'rotate'].includes(prop.name)) {
+        if (
+          [
+            'opacity',
+            'x',
+            'y',
+            'scale',
+            'rotate',
+            'fill',
+            'stroke',
+            'strokeWidth',
+            'pathLength',
+            'pathOffset',
+          ].includes(prop.name)
+        ) {
           const animatedAttr = ts.factory.createJsxAttribute(
             ts.factory.createIdentifier(prop.name),
             ts.factory.createJsxExpression(undefined, ts.factory.createIdentifier(prop.name))
@@ -550,32 +563,48 @@ export class ASTTransformer {
           newProperties.push(
             ts.factory.createPropertyAssignment('opacity', ts.factory.createIdentifier('opacity'))
           );
+
           addedProperties.add('opacity');
         } else if (prop.name === 'borderRadius') {
           const borderRadiusExpr = ts.factory.createTemplateExpression(
             ts.factory.createTemplateHead(''),
+
             [
               ts.factory.createTemplateSpan(
                 ts.factory.createIdentifier('borderRadius'),
+
                 ts.factory.createTemplateTail('px')
               ),
             ]
           );
+
           newProperties.push(ts.factory.createPropertyAssignment('borderRadius', borderRadiusExpr));
+
           addedProperties.add('borderRadius');
         } else if (prop.name === 'backgroundColor') {
           newProperties.push(
             ts.factory.createPropertyAssignment(
               'backgroundColor',
+
               ts.factory.createIdentifier('backgroundColor')
             )
           );
+
           addedProperties.add('backgroundColor');
         } else if (prop.name === 'color') {
           newProperties.push(
             ts.factory.createPropertyAssignment('color', ts.factory.createIdentifier('color'))
           );
+
           addedProperties.add('color');
+        } else if (
+          ['fill', 'stroke', 'strokeWidth', 'pathLength', 'pathOffset'].includes(prop.name)
+        ) {
+          newProperties.push(
+            ts.factory.createPropertyAssignment(prop.name, ts.factory.createIdentifier(prop.name))
+          );
+
+          addedProperties.add(prop.name);
         }
       });
 
@@ -661,7 +690,8 @@ export class ASTTransformer {
           }
         }
 
-        const isColor = propName.toLowerCase().includes('color');
+        const isColor =
+          propName.toLowerCase().includes('color') || propName === 'fill' || propName === 'stroke';
         const interpolationFunction = isColor ? 'interpolateColors' : 'interpolate';
 
         if (isColor) {

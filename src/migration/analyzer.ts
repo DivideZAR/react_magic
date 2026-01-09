@@ -206,6 +206,42 @@ export class AnimationAnalyzer {
       });
     }
 
+    // SVG Properties
+    if (animateProps.fill !== undefined) {
+      properties.push({
+        name: 'fill',
+        value: animateProps.fill,
+      });
+    }
+
+    if (animateProps.stroke !== undefined) {
+      properties.push({
+        name: 'stroke',
+        value: animateProps.stroke,
+      });
+    }
+
+    if (animateProps.strokeWidth !== undefined) {
+      properties.push({
+        name: 'strokeWidth',
+        value: animateProps.strokeWidth,
+      });
+    }
+
+    if (animateProps.pathLength !== undefined) {
+      properties.push({
+        name: 'pathLength',
+        value: animateProps.pathLength,
+      });
+    }
+
+    if (animateProps.pathOffset !== undefined) {
+      properties.push({
+        name: 'pathOffset',
+        value: animateProps.pathOffset,
+      });
+    }
+
     if (properties.length > 0) {
       const config: AnimationConfig = {
         duration: (transitionProps.duration || 0.5) * 1000,
@@ -560,6 +596,42 @@ export class AnimationAnalyzer {
         });
       }
 
+      // SVG Properties
+      if (config.fill !== undefined) {
+        properties.push({
+          name: 'fill',
+          value: config.fill,
+        });
+      }
+
+      if (config.stroke !== undefined) {
+        properties.push({
+          name: 'stroke',
+          value: config.stroke,
+        });
+      }
+
+      if (config.strokeWidth !== undefined) {
+        properties.push({
+          name: 'strokeWidth',
+          value: config.strokeWidth,
+        });
+      }
+
+      if (config.pathLength !== undefined) {
+        properties.push({
+          name: 'pathLength',
+          value: config.pathLength,
+        });
+      }
+
+      if (config.pathOffset !== undefined) {
+        properties.push({
+          name: 'pathOffset',
+          value: config.pathOffset,
+        });
+      }
+
       if (properties.length > 0) {
         this.reactSpringAnimations.push({
           library: 'react-spring',
@@ -662,6 +734,11 @@ export class AnimationAnalyzer {
             'borderRadius',
             'backgroundColor',
             'color',
+            'fill',
+            'stroke',
+            'strokeWidth',
+            'pathLength',
+            'pathOffset',
           ].includes(key)
         ) {
           let unit = undefined;
