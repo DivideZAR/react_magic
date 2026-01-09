@@ -7,7 +7,7 @@ import { execSync } from 'child_process';
 import { AnimationAnalyzer } from './analyzer';
 import { AnimationConverter } from './converter';
 import { ASTTransformer } from './transformer';
-import type { MigrationOptions, MigrationResult } from './types';
+import type { MigrationOptions, MigrationResult, FileAnalysisResult } from './types';
 
 class MigrationCLI {
   private options: MigrationOptions;
@@ -387,7 +387,14 @@ async function main() {
 
 async function runDetection(inputPath: string) {
   console.log('Detecting animations...\n');
-  const results = AnimationAnalyzer.analyzeDirectory(inputPath);
+  let results: FileAnalysisResult[] = [];
+
+  const stat = fs.statSync(inputPath);
+  if (stat.isFile()) {
+    results.push(AnimationAnalyzer.analyzeFile(inputPath));
+  } else {
+    results = AnimationAnalyzer.analyzeDirectory(inputPath);
+  }
 
   if (results.length === 0) {
     console.log('No animations found.');

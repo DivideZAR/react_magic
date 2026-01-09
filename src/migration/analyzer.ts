@@ -18,6 +18,7 @@ export class AnimationAnalyzer {
   private warnings: string[] = [];
   private reactSpringAnimations: ParsedAnimation[] = [];
   private variants: Record<string, any> = {};
+  private timelines: Record<string, number> = {}; // Tracks timeline duration
 
   constructor(filePath: string, sourceCode: string) {
     this.filePath = filePath;
@@ -29,6 +30,7 @@ export class AnimationAnalyzer {
     this.warnings = [];
     this.reactSpringAnimations = [];
     this.variants = {};
+    this.timelines = {};
 
     ts.forEachChild(this.sourceFile, (node) => {
       this.analyzeNode(node);
@@ -278,11 +280,9 @@ export class AnimationAnalyzer {
   }
 
   private analyzeCallExpression(node: ts.CallExpression): void {
+    this.analyzeGSAPCall(node);
     const expression = node.expression.getText();
-
-    if (expression.startsWith('gsap.')) {
-      this.analyzeGSAPCall(node, expression);
-    } else if (expression === 'useSpring') {
+    if (expression === 'useSpring') {
       this.analyzeUseSpringCall(node);
     }
   }
@@ -303,11 +303,18 @@ export class AnimationAnalyzer {
         ts.isVariableDeclaration(declaration) &&
         declaration.name &&
         ts.isIdentifier(declaration.name) &&
-        declaration.initializer &&
-        ts.isObjectLiteralExpression(declaration.initializer)
+        declaration.initializer
       ) {
-        const name = declaration.name.text;
-        this.variants[name] = this.parseObjectExpression(declaration.initializer);
+        if (ts.isObjectLiteralExpression(declaration.initializer)) {
+          const name = declaration.name.text;
+          this.variants[name] = this.parseObjectExpression(declaration.initializer);
+        } else if (
+          ts.isCallExpression(declaration.initializer) &&
+          declaration.initializer.expression.getText() === 'gsap.timeline'
+        ) {
+          const name = declaration.name.text;
+          this.timelines[name] = 0; // Initialize with 0 duration
+        }
       }
     }
   }
@@ -370,44 +377,123 @@ export class AnimationAnalyzer {
     }
   }
 
-  private analyzeGSAPCall(node: ts.CallExpression, expression: string): void {
-    if (expression === 'gsap.to' || expression === 'gsap.from') {
-      const args = node.arguments;
-      if (args.length >= 2 && ts.isObjectLiteralExpression(args[1])) {
-        const config = this.parseObjectExpression(args[1]);
-        const properties: AnimationProperty[] = [];
+  private analyzeGSAPCall(node: ts.CallExpression): void {
+    // Only process the outermost call expression in a chain to avoid duplicates
+    let parent = node.parent;
+    if (parent && ts.isPropertyAccessExpression(parent) && ts.isCallExpression(parent.parent)) {
+      return;
+    }
 
-        Object.keys(config).forEach((key) => {
-          if (['x', 'y', 'scale', 'rotation', 'opacity'].includes(key)) {
-            properties.push({
-              name: key,
-              value: config[key] as number,
-              unit: key === 'rotation' ? 'deg' : 'px',
-            });
+    // Helper to unwrap chains: tl.to().to() -> [to(), to()]
+    // The AST for `tl.to(a).to(b)` is `Call(PropertyAccess(Call(PropertyAccess(tl, to), a), to), b)`
+    // We need to traverse down to find the root `tl`.
+
+    const chain: ts.CallExpression[] = [];
+    let current: ts.Expression = node;
+    let rootTimelineName: string | null = null;
+
+    while (ts.isCallExpression(current)) {
+      chain.unshift(current); // Add to front to process in order later
+      const expr = current.expression;
+      if (ts.isPropertyAccessExpression(expr)) {
+        current = expr.expression;
+      } else {
+        break;
+      }
+    }
+
+    // Now `current` is likely the root identifier (e.g., 'tl' or 'gsap')
+    if (ts.isIdentifier(current)) {
+      const name = current.text;
+      if (this.timelines[name] !== undefined) {
+        rootTimelineName = name;
+      }
+    }
+
+    // Check for direct gsap.to/from calls if not a timeline
+    if (!rootTimelineName) {
+      const exprText = node.expression.getText();
+      if (exprText === 'gsap.to' || exprText === 'gsap.from') {
+        this.processGSAPAnimation(node, 0); // Direct call has 0 delay offset
+      }
+      return;
+    }
+
+    // Process timeline chain
+    if (rootTimelineName) {
+      let cumulativeDelay = this.timelines[rootTimelineName] || 0;
+
+      chain.forEach((call) => {
+        const expr = call.expression;
+        if (ts.isPropertyAccessExpression(expr)) {
+          const method = expr.name.text;
+          if (method === 'to' || method === 'from') {
+            const duration = this.processGSAPAnimation(call, cumulativeDelay);
+            cumulativeDelay += duration;
           }
-        });
+        }
+      });
 
-        if (properties.length > 0) {
-          this.animations.push({
-            library: 'gsap',
-            type: this.detectAnimationType(properties),
-            target: args[0].getText(),
-            properties,
-            config: {
-              duration: (config.duration as number) * 1000 || 1000,
-              easing: (config.ease as string) || 'power1.inOut',
-            },
-            location: this.getLocation(node),
+      // Update the timeline's stored duration
+      // Note: This naive approach assumes sequential processing of statements.
+      // If the timeline variable is reused in multiple statements, we need to ensure
+      // we don't double-count or miss updates.
+      // Since we iterate `forEachChild`, we should be processing in order.
+      this.timelines[rootTimelineName] = cumulativeDelay;
+    }
+  }
+
+  private processGSAPAnimation(node: ts.CallExpression, delayOffset: number): number {
+    const args = node.arguments;
+    // .to(target, vars)
+    if (args.length >= 2 && ts.isObjectLiteralExpression(args[1])) {
+      const config = this.parseObjectExpression(args[1]);
+      const properties: AnimationProperty[] = [];
+
+      Object.keys(config).forEach((key) => {
+        if (['x', 'y', 'scale', 'rotation', 'opacity'].includes(key)) {
+          properties.push({
+            name: key,
+            value: config[key] as number,
+            unit: key === 'rotation' ? 'deg' : 'px',
           });
         }
+      });
+
+      const durationSec = (config.duration as number) || 0.5; // Default 0.5s if missing
+      const durationMs = durationSec * 1000;
+      const explicitDelay = ((config.delay as number) || 0) * 1000;
+
+      if (properties.length > 0) {
+        let targetName = 'element';
+        if (ts.isStringLiteral(args[0])) {
+          targetName = args[0].text.replace('.', '').replace('#', '');
+        } else if (ts.isPropertyAccessExpression(args[0])) {
+          targetName = args[0].name.text; // e.g. ref.current -> current
+          // Try to get the ref name if possible
+          if (ts.isIdentifier(args[0].expression)) {
+            targetName = args[0].expression.text; // ref
+          }
+        } else if (ts.isIdentifier(args[0])) {
+          targetName = args[0].text;
+        }
+
+        this.animations.push({
+          library: 'gsap',
+          type: this.detectAnimationType(properties),
+          target: targetName,
+          properties,
+          config: {
+            duration: durationMs,
+            easing: (config.ease as string) || 'power1.inOut',
+            delay: delayOffset + explicitDelay, // Add timeline offset
+          },
+          location: this.getLocation(node),
+        });
       }
-    } else if (expression === 'gsap.timeline') {
-      this.warnings.push(
-        `GSAP timeline detected at ${this.getLocation(node).file}:${
-          this.getLocation(node).line
-        }. Complex timeline migrations may require manual adjustment.`
-      );
+      return durationMs + explicitDelay;
     }
+    return 0;
   }
 
   private analyzeStyledComponents(node: ts.TaggedTemplateExpression): void {

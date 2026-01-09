@@ -35,7 +35,7 @@
 
 - [x] **Framer Motion Variants**: Implement basic AST analysis for variant objects.
 
-- [ ] **GSAP Timelines**: Add support for `.timeline()`, `.to()`, `.from()` chains and labels.
+- [x] **GSAP Timelines**: Add support for `.timeline()`, `.to()`, `.from()` chains and labels.
 
 - [ ] **Complex React Spring Hooks**: Support for `useSprings`, `useTrail`, and `useTransition`.
 
@@ -53,8 +53,10 @@
 
 ### 📚 Documentation & DX
 
-- [ ] **Interactive Migration Preview**: Build a CLI-based visual diff tool for code changes.
+- [x] **Interactive Migration Preview**: Build a CLI-based visual diff tool for code changes (`--diff` flag).
+
 - [ ] **Troubleshooting Guide**: Document common edge cases in AST transformation.
+
 - [ ] **Advanced Examples**: Create a gallery of migrated high-fidelity animations.
 
 ---

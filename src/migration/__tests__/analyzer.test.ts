@@ -182,15 +182,15 @@ describe('AnimationAnalyzer', () => {
       expect(result.animations[0].library).toBe('gsap');
     });
 
-    it('should warn about gsap.timeline', () => {
+    it('should detect gsap.timeline animations', () => {
       const code = `
         import { gsap } from 'gsap';
 
         export const TimelineAnimation = () => {
           React.useEffect(() => {
             const tl = gsap.timeline();
-            tl.to('.box1', { x: 100 })
-              .to('.box2', { y: 50 });
+            tl.to('.box1', { x: 100, duration: 1 })
+              .to('.box2', { y: 50, duration: 1 });
           }, []);
 
           return (
@@ -205,8 +205,10 @@ describe('AnimationAnalyzer', () => {
       const analyzer = new AnimationAnalyzer('test.tsx', code);
       const result = analyzer.analyze();
 
-      expect(result.warnings.length).toBeGreaterThan(0);
-      expect(result.warnings[0]).toContain('GSAP timeline');
+      expect(result.hasAnimations).toBe(true);
+      expect(result.animations.length).toBe(2);
+      expect(result.animations[0].config.delay).toBe(0);
+      expect(result.animations[1].config.delay).toBe(1000);
     });
   });
 

@@ -132,9 +132,27 @@ export class ASTTransformer {
     context: ts.TransformationContext
   ): ts.Node {
     const tagName = this.getTagName(node);
-    const animation = this.animations.find((a) => a.target === tagName);
 
-    if (!animation || this.animations.length === 0) {
+    // Find all animations that match this element
+    const matchingAnimations = this.animations.filter((a) => {
+      if (a.target === tagName) return true;
+
+      // GSAP target matching
+      if (a.library === 'gsap') {
+        const refAttr = this.getAttribute(node, 'ref');
+        if (refAttr && this.getIdentifierName(refAttr) === a.target) return true;
+
+        const classAttr = this.getAttribute(node, 'className');
+        if (classAttr && this.getStringValue(classAttr) === a.target) return true;
+
+        const idAttr = this.getAttribute(node, 'id');
+        if (idAttr && this.getStringValue(idAttr) === a.target) return true;
+      }
+
+      return false;
+    });
+
+    if (matchingAnimations.length === 0 || this.animations.length === 0) {
       return ts.visitEachChild(
         node,
         (child) => {
@@ -147,8 +165,18 @@ export class ASTTransformer {
       );
     }
 
-    const newTagName = this.getReplacementTagName(tagName, animation);
-    const newAttributes = this.transformAttributes(node, animation, context);
+    // Use the first animation for tag replacement logic
+    const firstAnim = matchingAnimations[0];
+    const newTagName = this.getReplacementTagName(tagName, firstAnim);
+
+    // Merge properties from all matching animations for attribute transformation
+    const mergedProperties = matchingAnimations.flatMap((a) => a.properties);
+    const mergedAnimation: ParsedAnimation = {
+      ...firstAnim,
+      properties: mergedProperties,
+    };
+
+    const newAttributes = this.transformAttributes(node, mergedAnimation, context);
 
     if (ts.isJsxSelfClosingElement(node)) {
       return ts.factory.updateJsxSelfClosingElement(
@@ -217,18 +245,80 @@ export class ASTTransformer {
 
     const interpolations = this.generateInterpolationCode();
 
+    const functionVisitor: ts.Visitor = (child) => {
+      // 1. Transform JSX
+      if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) {
+        return this.transformJSXElement(child, context);
+      }
+
+      // 2. Handle Blocks recursively to allow statement removal
+      if (ts.isBlock(child)) {
+        const transformedStatements = ts
+          .visitNodes(child.statements, functionVisitor)
+          .filter((s): s is ts.Statement => s !== undefined);
+        return ts.factory.updateBlock(child, transformedStatements);
+      }
+
+      // 3. Remove GSAP Timeline declarations
+      if (ts.isVariableStatement(child)) {
+        const declarations = child.declarationList.declarations.filter((d) => {
+          const init = d.initializer;
+          if (init && ts.isCallExpression(init)) {
+            const exprText = init.expression.getText();
+            if (exprText === 'gsap.timeline') return false;
+          }
+          return true;
+        });
+
+        if (declarations.length === 0) return undefined;
+        return ts.factory.updateVariableStatement(
+          child,
+          child.modifiers,
+          ts.factory.updateVariableDeclarationList(child.declarationList, declarations)
+        );
+      }
+
+      // 4. Remove GSAP calls (ExpressionStatements)
+      if (ts.isExpressionStatement(child) && ts.isCallExpression(child.expression)) {
+        const exprText = child.expression.expression.getText();
+        if (
+          exprText.startsWith('gsap.') ||
+          exprText.includes('.to') ||
+          exprText.includes('.from')
+        ) {
+          return undefined;
+        }
+
+        // Special case: Remove empty useEffect
+        if (child.expression.expression.getText() === 'useEffect') {
+          const transformedExpr = ts.visitNode(
+            child.expression,
+            functionVisitor
+          ) as ts.CallExpression;
+          if (transformedExpr) {
+            const arg = transformedExpr.arguments[0];
+            if (
+              arg &&
+              (ts.isArrowFunction(arg) || ts.isFunctionExpression(arg)) &&
+              ts.isBlock(arg.body) &&
+              arg.body.statements.length === 0
+            ) {
+              return undefined;
+            }
+            return ts.factory.updateExpressionStatement(child, transformedExpr);
+          }
+          return undefined;
+        }
+      }
+
+      return ts.visitEachChild(child, functionVisitor, context);
+    };
+
     if (ts.isFunctionDeclaration(node)) {
-      // Transform the existing statements to update JSX elements
-      const transformedStatements = node.body?.statements
-        ? node.body.statements.map((stmt) => {
-            const visitor: ts.Visitor = (child) => {
-              if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) {
-                return this.transformJSXElement(child, context);
-              }
-              return ts.visitEachChild(child, visitor, context);
-            };
-            return ts.visitNode(stmt, visitor) as ts.Statement;
-          })
+      const transformedStatements = node.body
+        ? ts
+            .visitNodes(node.body.statements, functionVisitor)
+            .filter((s): s is ts.Statement => s !== undefined)
         : [];
 
       const newBody = ts.factory.createBlock([
@@ -253,16 +343,9 @@ export class ASTTransformer {
       let newBody: ts.Expression | ts.Block;
 
       if (ts.isBlock(node.body)) {
-        // Transform block body
-        const transformedStatements = node.body.statements.map((stmt) => {
-          const visitor: ts.Visitor = (child) => {
-            if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) {
-              return this.transformJSXElement(child, context);
-            }
-            return ts.visitEachChild(child, visitor, context);
-          };
-          return ts.visitNode(stmt, visitor) as ts.Statement;
-        });
+        const transformedStatements = ts
+          .visitNodes(node.body.statements, functionVisitor)
+          .filter((s): s is ts.Statement => s !== undefined);
 
         newBody = ts.factory.createBlock([
           useCurrentFrameHook,
@@ -270,15 +353,7 @@ export class ASTTransformer {
           ...transformedStatements,
         ]);
       } else {
-        // Transform expression body (JSX)
-        const visitor: ts.Visitor = (child) => {
-          if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) {
-            return this.transformJSXElement(child, context);
-          }
-          return ts.visitEachChild(child, visitor, context);
-        };
-        const transformedJSX = ts.visitNode(node.body, visitor);
-
+        const transformedJSX = ts.visitNode(node.body, functionVisitor);
         newBody = ts.factory.createBlock([
           useCurrentFrameHook,
           ...interpolations,
@@ -305,6 +380,40 @@ export class ASTTransformer {
       return node.openingElement.tagName.getText();
     }
     return node.tagName.getText();
+  }
+
+  private getAttribute(
+    node: ts.JsxElement | ts.JsxSelfClosingElement,
+    name: string
+  ): ts.JsxAttribute | null {
+    const openingElement = ts.isJsxElement(node) ? node.openingElement : node;
+
+    for (const attr of openingElement.attributes.properties) {
+      if (ts.isJsxAttribute(attr) && attr.name.getText() === name) {
+        return attr;
+      }
+    }
+    return null;
+  }
+
+  private getIdentifierName(attr: ts.JsxAttribute): string | null {
+    const value = attr.initializer;
+    if (!value || !ts.isJsxExpression(value)) return null;
+
+    const expression = value.expression;
+    if (!expression || !ts.isIdentifier(expression)) return null;
+
+    return expression.text;
+  }
+
+  private getStringValue(attr: ts.JsxAttribute): string | null {
+    const value = attr.initializer;
+    if (!value) return null;
+    if (ts.isStringLiteral(value)) return value.text;
+    if (ts.isJsxExpression(value) && value.expression && ts.isStringLiteral(value.expression)) {
+      return value.expression.text;
+    }
+    return null;
   }
 
   private getReplacementTagName(tagName: string, animation: ParsedAnimation): string {
@@ -394,51 +503,108 @@ export class ASTTransformer {
       }
     } else {
       // Handle other animation libraries
+      const transformTemplates: ts.TemplateSpan[] = [];
+      let transformHead = '';
+
       animation.properties.forEach((prop) => {
         const propName = ts.factory.createIdentifier(prop.name);
-        let propValue: ts.Expression;
 
         if (prop.name === 'opacity') {
-          propValue = ts.factory.createIdentifier('opacity');
+          newProperties.push(
+            ts.factory.createPropertyAssignment('opacity', ts.factory.createIdentifier('opacity'))
+          );
           addedProperties.add('opacity');
-        } else if (prop.name === 'x') {
-          const transformExpr = ts.factory.createTemplateExpression(
-            ts.factory.createTemplateHead('translateX('),
-            [
-              ts.factory.createTemplateSpan(
-                ts.factory.createIdentifier('x'),
-                ts.factory.createTemplateTail('px)')
-              ),
-            ]
-          );
-          newProperties.push(ts.factory.createPropertyAssignment('transform', transformExpr));
-          addedProperties.add('transform');
-        } else if (prop.name === 'y') {
-          const transformExpr = ts.factory.createTemplateExpression(
-            ts.factory.createTemplateHead('translateY('),
-            [
-              ts.factory.createTemplateSpan(
-                ts.factory.createIdentifier('y'),
-                ts.factory.createTemplateTail('px)')
-              ),
-            ]
-          );
-          newProperties.push(ts.factory.createPropertyAssignment('transform', transformExpr));
-          addedProperties.add('transform');
-        } else if (prop.name === 'scale' || prop.name === 'rotate' || prop.name === 'rotation') {
-          const transformExpr = ts.factory.createTemplateExpression(
-            ts.factory.createTemplateHead(prop.name === 'scale' ? 'scale(' : 'rotate('),
-            [
-              ts.factory.createTemplateSpan(
-                ts.factory.createIdentifier(prop.name),
-                ts.factory.createTemplateTail(prop.name === 'scale' ? ')' : 'deg)')
-              ),
-            ]
-          );
-          newProperties.push(ts.factory.createPropertyAssignment('transform', transformExpr));
+        } else if (['x', 'y', 'scale', 'rotate', 'rotation'].includes(prop.name)) {
+          let transformPart = '';
+          let unit = '';
+          let propIdentifier = prop.name;
+
+          if (prop.name === 'x') {
+            transformPart = 'translateX(';
+            unit = 'px)';
+          } else if (prop.name === 'y') {
+            transformPart = 'translateY(';
+            unit = 'px)';
+          } else if (prop.name === 'scale') {
+            transformHead += 'scale(';
+            transformPart = ''; // Will be added to head or span
+            unit = ') ';
+          } else if (prop.name === 'rotate' || prop.name === 'rotation') {
+            transformPart = 'rotate(';
+            unit = 'deg) ';
+            propIdentifier = 'rotation'; // Use 'rotation' as the variable name for both GSAP rotation and FM rotate
+          }
+
+          // Simplified merging logic:
+          // For now, let's just collect all and build a template expression at the end
           addedProperties.add('transform');
         }
       });
+
+      // Refined Merging Logic
+      const transforms = animation.properties.filter((p) =>
+        ['x', 'y', 'scale', 'rotate', 'rotation'].includes(p.name)
+      );
+
+      if (transforms.length > 0) {
+        const head =
+          transforms[0].name === 'x'
+            ? 'translateX('
+            : transforms[0].name === 'y'
+              ? 'translateY('
+              : transforms[0].name === 'scale'
+                ? 'scale('
+                : 'rotate(';
+
+        const spans: ts.TemplateSpan[] = [];
+
+        for (let i = 0; i < transforms.length; i++) {
+          const p = transforms[i];
+          let varName = p.name;
+          if (varName === 'rotation') varName = 'rotation'; // consistent with rotate
+          if (varName === 'rotate') varName = 'rotation'; // consistent with GSAP
+
+          let literalText = '';
+          if (p.name === 'x') literalText = 'px)';
+          else if (p.name === 'y') literalText = 'px)';
+          else if (p.name === 'scale') literalText = ')';
+          else if (p.name === 'rotate' || p.name === 'rotation') literalText = 'deg)';
+
+          if (i < transforms.length - 1) {
+            // Next function name
+            const nextP = transforms[i + 1];
+            literalText +=
+              ' ' +
+              (nextP.name === 'x'
+                ? 'translateX('
+                : nextP.name === 'y'
+                  ? 'translateY('
+                  : nextP.name === 'scale'
+                    ? 'scale('
+                    : 'rotate(');
+
+            spans.push(
+              ts.factory.createTemplateSpan(
+                ts.factory.createIdentifier(varName),
+                ts.factory.createTemplateMiddle(literalText)
+              )
+            );
+          } else {
+            spans.push(
+              ts.factory.createTemplateSpan(
+                ts.factory.createIdentifier(varName),
+                ts.factory.createTemplateTail(literalText)
+              )
+            );
+          }
+        }
+
+        const template = ts.factory.createTemplateExpression(
+          ts.factory.createTemplateHead(head),
+          spans
+        );
+        newProperties.push(ts.factory.createPropertyAssignment('transform', template));
+      }
 
       for (const prop of styleExpr.properties) {
         if (ts.isPropertyAssignment(prop)) {
