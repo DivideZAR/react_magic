@@ -3,6 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as readline from 'readline';
+import { execSync } from 'child_process';
 import { AnimationAnalyzer } from './analyzer';
 import { AnimationConverter } from './converter';
 import { ASTTransformer } from './transformer';
@@ -98,17 +99,21 @@ class MigrationCLI {
 
     const sourceCode = fs.readFileSync(filePath, 'utf-8');
 
-    if (this.options.dryRun) {
-      console.log(`  [DRY RUN] Would convert ${analysisResult.animations.length} animation(s)`);
-      return analysisResult;
-    }
-
     const converter = new AnimationConverter(this.options.fps || 30);
     const transformed = ASTTransformer.transformFile(
       filePath,
       analysisResult.animations,
       this.options.fps || 30
     );
+
+    if (this.options.diff) {
+      await this.showCodeDiff(filePath, transformed.transformedCode);
+    }
+
+    if (this.options.dryRun) {
+      console.log(`  [DRY RUN] Would convert ${analysisResult.animations.length} animation(s)`);
+      return analysisResult;
+    }
 
     const outputPath = this.getOutputPath(filePath);
 
@@ -123,6 +128,45 @@ class MigrationCLI {
     this.writeOutputFile(outputPath, transformed.transformedCode);
 
     return analysisResult;
+  }
+
+  private async showCodeDiff(filePath: string, transformedCode: string): Promise<void> {
+    const tempDir = path.join(process.cwd(), '.temp-migration');
+    if (!fs.existsSync(tempDir)) {
+      fs.mkdirSync(tempDir, { recursive: true });
+    }
+
+    const originalFile = path.join(tempDir, 'original.tsx');
+    const transformedFile = path.join(tempDir, 'transformed.tsx');
+
+    fs.writeFileSync(originalFile, fs.readFileSync(filePath, 'utf-8'));
+    fs.writeFileSync(transformedFile, transformedCode);
+
+    console.log(`\n--- Code Diff for ${filePath} ---`);
+    try {
+      // Use git diff for nice coloring if available, otherwise fallback to a simple message
+      const diff = execSync(`git diff --no-index --color ${originalFile} ${transformedFile}`, {
+        encoding: 'utf-8',
+      });
+      console.log(diff);
+    } catch (error: any) {
+      // git diff exits with 1 if there are differences, which execSync treats as an error
+      if (error.stdout) {
+        console.log(error.stdout);
+      } else {
+        console.log('  (Could not generate visual diff, but changes were applied)');
+      }
+    }
+    console.log('--- End of Diff ---\n');
+
+    // Clean up temp files
+    try {
+      fs.unlinkSync(originalFile);
+      fs.unlinkSync(transformedFile);
+      fs.rmdirSync(tempDir);
+    } catch (e) {
+      // Ignore cleanup errors
+    }
   }
 
   private getFilesToProcess(): string[] {
@@ -296,6 +340,10 @@ async function main() {
         options.interactive = true;
         break;
 
+      case '--diff':
+        options.diff = true;
+        break;
+
       case '--fps':
         options.fps = parseInt(args[++i], 10);
         break;
@@ -378,6 +426,7 @@ Options:
                           (css, framer-motion, gsap, react-spring)
   --dry-run               Preview changes without modifying files
   --interactive           Confirm each migration
+  --diff                  Show code diff before applying changes
   --fps <number>          Target FPS (default: 30)
   --overwrite             Overwrite existing files
   --detect <path>         Detect animations in files without migrating

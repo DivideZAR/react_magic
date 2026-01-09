@@ -33,16 +33,22 @@
 
 ### 🛠️ Migration Tool Advanced Support
 
-- [ ] **Framer Motion Variants**: Implement AST analysis for variant objects and staggered animations.
+- [x] **Framer Motion Variants**: Implement basic AST analysis for variant objects.
+
 - [ ] **GSAP Timelines**: Add support for `.timeline()`, `.to()`, `.from()` chains and labels.
+
 - [ ] **Complex React Spring Hooks**: Support for `useSprings`, `useTrail`, and `useTransition`.
+
 - [ ] **Enhanced Property Mapping**: Add support for `skew`, `borderRadius`, `boxShadow`, and color interpolations.
+
 - [ ] **SVG Animation Support**: Automate migration of SVG-specific animation properties.
 
 ### 📐 3D & Technical Debt
 
-- [ ] **Three.js JSX Type Safety**: Resolve `three-jsx.d.ts` issues to remove `@ts-ignore` from 3D components.
+- [x] **Three.js JSX Type Safety**: Resolve `three-jsx.d.ts` issues to remove `@ts-ignore` from 3D components.
+
 - [ ] **Performance Profiling**: Implement automated frame-drop detection for complex 3D scenes.
+
 - [ ] **Shader Migration Assistant**: Create a subagent specifically for translating GLSL/Three.js shaders to Remotion-compatible code.
 
 ### 📚 Documentation & DX

@@ -79,6 +79,7 @@ export interface MigrationOptions {
   type?: AnimationLibrary;
   dryRun?: boolean;
   interactive?: boolean;
+  diff?: boolean;
   fps?: number;
   overwrite?: boolean;
 }
