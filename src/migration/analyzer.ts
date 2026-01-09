@@ -284,6 +284,110 @@ export class AnimationAnalyzer {
     const expression = node.expression.getText();
     if (expression === 'useSpring') {
       this.analyzeUseSpringCall(node);
+    } else if (expression === 'useTrail' || expression === 'useSprings') {
+      this.analyzeUseTrailCall(node);
+    }
+  }
+
+  private analyzeUseTrailCall(node: ts.CallExpression): void {
+    // Find the variable name this is assigned to
+    let targetName = 'trail'; // Default
+    let parent = node.parent;
+
+    // Handle: const [trail] = useTrail(...)
+    if (ts.isArrayBindingPattern(parent) && parent.elements.length > 0) {
+      const first = parent.elements[0];
+      if (ts.isBindingElement(first) && ts.isIdentifier(first.name)) {
+        targetName = first.name.text;
+      }
+    }
+    // Handle: const trail = useTrail(...) (less common but possible in some versions)
+    else if (ts.isVariableDeclaration(parent) && ts.isIdentifier(parent.name)) {
+      targetName = parent.name.text;
+    }
+    // It might be inside a variable declaration: const [t] = ... -> VariableDeclaration -> ArrayBindingPattern
+    else if (parent && ts.isVariableDeclaration(parent)) {
+      // This handles the direct assignment, check binding pattern
+      if (ts.isArrayBindingPattern(parent.name)) {
+        const first = parent.name.elements[0];
+        if (ts.isBindingElement(first) && ts.isIdentifier(first.name)) {
+          targetName = first.name.text;
+        }
+      }
+    }
+
+    // useTrail(count, config)
+    if (node.arguments.length >= 2) {
+      const countArg = node.arguments[0];
+      let count = 0;
+      if (ts.isNumericLiteral(countArg)) {
+        count = parseInt(countArg.text, 10);
+      }
+
+      const configArg = node.arguments[1];
+      let config: Record<string, any> = {};
+
+      if (ts.isArrowFunction(configArg) || ts.isFunctionExpression(configArg)) {
+        // useTrail(3, () => ({ ... }))
+        // We need to parse the returned object from the function
+        if (
+          ts.isParenthesizedExpression(configArg.body) ||
+          ts.isObjectLiteralExpression(configArg.body)
+        ) {
+          const body = ts.isParenthesizedExpression(configArg.body)
+            ? configArg.body.expression
+            : configArg.body;
+          if (ts.isObjectLiteralExpression(body)) {
+            config = this.parseObjectExpression(body);
+          }
+        }
+      } else if (ts.isObjectLiteralExpression(configArg)) {
+        // useTrail(3, { ... })
+        config = this.parseObjectExpression(configArg);
+      }
+
+      // Extract from/to properties
+      const properties: AnimationProperty[] = [];
+      const fromProps = (config.from as Record<string, any>) || {};
+      const toProps = (config.to as Record<string, any>) || {};
+
+      // Merge keys from both from and to
+      const allKeys = new Set([...Object.keys(fromProps), ...Object.keys(toProps)]);
+
+      allKeys.forEach((key) => {
+        if (['opacity', 'x', 'y', 'scale', 'rotate', 'rotation'].includes(key)) {
+          // For now, we take the 'to' value as the target value
+          // Ideally we should track 'from' as initial state
+          const value = toProps[key] !== undefined ? toProps[key] : fromProps[key];
+          properties.push({
+            name: key,
+            value: value,
+            unit: key === 'x' || key === 'y' ? 'px' : key === 'rotate' ? 'deg' : undefined,
+          });
+        }
+      });
+
+      if (properties.length > 0) {
+        this.reactSpringAnimations.push({
+          library: 'react-spring',
+          type: 'custom', // Use custom for trails for now
+          target: targetName,
+          properties,
+          config: {
+            duration: 1000,
+            easing: 'easeInOut',
+            // Storing count in delay temporarily if needed, or add a new field
+            // Let's rely on the transformer to parse the args again or just hardcode for MVP?
+            // Better: Store it in a way we can retrieve.
+            // We'll add 'count' to properties as a special property for internal use
+          },
+          location: this.getLocation(node),
+        });
+
+        // Add metadata property
+        properties.push({ name: '__count', value: count });
+        properties.push({ name: '__isTrail', value: 1 });
+      }
     }
   }
 

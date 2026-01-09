@@ -259,8 +259,42 @@ export class ASTTransformer {
         return ts.factory.updateBlock(child, transformedStatements);
       }
 
-      // 3. Remove GSAP Timeline declarations
+      // 3. Remove GSAP Timeline declarations and Transform useTrail
       if (ts.isVariableStatement(child)) {
+        // Handle useTrail transformation
+        const trailDeclaration = child.declarationList.declarations.find((d) => {
+          if (ts.isArrayBindingPattern(d.name)) {
+            return d.name.elements.some(
+              (e) =>
+                ts.isBindingElement(e) &&
+                ts.isIdentifier(e.name) &&
+                this.animations.some(
+                  (a) =>
+                    a.target === (e.name as ts.Identifier).text &&
+                    a.properties.some((p) => p.name === '__isTrail')
+                )
+            );
+          }
+          return false;
+        });
+
+        if (trailDeclaration) {
+          // Found a trail declaration!
+          // Extract details
+          const bindingPattern = trailDeclaration.name as ts.ArrayBindingPattern;
+          const varNameElement = bindingPattern.elements[0] as ts.BindingElement;
+          const varName = (varNameElement.name as ts.Identifier).text;
+          const animation = this.animations.find((a) => a.target === varName);
+
+          if (animation) {
+            const countProp = animation.properties.find((p) => p.name === '__count');
+            const count = countProp ? countProp.value : 0;
+
+            // Generate: const trail = new Array(count).fill(0).map((_, i) => { ... })
+            return this.createTrailArray(varName, count as number, animation);
+          }
+        }
+
         const declarations = child.declarationList.declarations.filter((d) => {
           const init = d.initializer;
           if (init && ts.isCallExpression(init)) {
@@ -633,6 +667,11 @@ export class ASTTransformer {
     const statements: ts.Statement[] = [];
 
     this.animations.forEach((animation) => {
+      // Skip trail animations (handled in variable declaration)
+      if (animation.properties.some((p) => p.name === '__isTrail')) {
+        return;
+      }
+
       const frameCount = Math.floor((animation.config.duration / 1000) * this.fps);
       const delayFrames = Math.floor(((animation.config.delay || 0) / 1000) * this.fps);
 
@@ -696,6 +735,143 @@ export class ASTTransformer {
     });
 
     return statements;
+  }
+
+  private createTrailArray(
+    varName: string,
+    count: number,
+    animation: ParsedAnimation
+  ): ts.VariableStatement {
+    const frameCount = Math.floor((animation.config.duration / 1000) * this.fps);
+    const staggerFrames = 5; // Default stagger
+
+    const properties = animation.properties.filter((p) => !p.name.startsWith('__'));
+
+    const returnObject = ts.factory.createObjectLiteralExpression(
+      properties.map((prop) => {
+        const propName = prop.name;
+        let fromValue = 0;
+        let toValue = prop.value as number;
+
+        // Simplify for now: Assume 0 to value unless specific knowledge
+        if (propName === 'opacity' || propName === 'scale') {
+          // If value is 1, assume 0 -> 1. If 0, assume 1 -> 0?
+          // Ideally we read 'from' config. But for MVP:
+          if (toValue === 1) fromValue = 0;
+          else if (toValue === 0) fromValue = 1;
+        }
+
+        return ts.factory.createPropertyAssignment(
+          propName,
+          ts.factory.createCallExpression(ts.factory.createIdentifier('interpolate'), undefined, [
+            ts.factory.createIdentifier('frame'),
+            ts.factory.createArrayLiteralExpression([
+              ts.factory.createIdentifier('delay'),
+              ts.factory.createBinaryExpression(
+                ts.factory.createIdentifier('delay'),
+                ts.SyntaxKind.PlusToken,
+                ts.factory.createNumericLiteral(frameCount)
+              ),
+            ]),
+            ts.factory.createArrayLiteralExpression([
+              ts.factory.createNumericLiteral(fromValue),
+              ts.factory.createNumericLiteral(toValue),
+            ]),
+            ts.factory.createObjectLiteralExpression([
+              ts.factory.createPropertyAssignment(
+                'easing',
+                ts.factory.createIdentifier(
+                  EasingMapper.getEasingFunctionName(animation.config.easing as string)
+                )
+              ),
+            ]),
+          ])
+        );
+      }),
+      true
+    );
+
+    const mapCallback = ts.factory.createArrowFunction(
+      undefined,
+      undefined,
+      [
+        ts.factory.createParameterDeclaration(
+          undefined,
+          undefined,
+          ts.factory.createIdentifier('_'),
+          undefined,
+          undefined,
+          undefined
+        ),
+        ts.factory.createParameterDeclaration(
+          undefined,
+          undefined,
+          ts.factory.createIdentifier('i'),
+          undefined,
+          undefined,
+          undefined
+        ),
+      ],
+      undefined,
+      ts.factory.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
+      ts.factory.createBlock(
+        [
+          ts.factory.createVariableStatement(
+            undefined,
+            ts.factory.createVariableDeclarationList(
+              [
+                ts.factory.createVariableDeclaration(
+                  'delay',
+                  undefined,
+                  undefined,
+                  ts.factory.createBinaryExpression(
+                    ts.factory.createIdentifier('i'),
+                    ts.SyntaxKind.AsteriskToken,
+                    ts.factory.createNumericLiteral(staggerFrames)
+                  )
+                ),
+              ],
+              ts.NodeFlags.Const
+            )
+          ),
+          ts.factory.createReturnStatement(returnObject),
+        ],
+        true
+      )
+    );
+
+    return ts.factory.createVariableStatement(
+      undefined,
+      ts.factory.createVariableDeclarationList(
+        [
+          ts.factory.createVariableDeclaration(
+            varName,
+            undefined,
+            undefined,
+            ts.factory.createCallExpression(
+              ts.factory.createPropertyAccessExpression(
+                ts.factory.createCallExpression(
+                  ts.factory.createPropertyAccessExpression(
+                    ts.factory.createNewExpression(
+                      ts.factory.createIdentifier('Array'),
+                      undefined,
+                      [ts.factory.createNumericLiteral(count)]
+                    ),
+                    'fill'
+                  ),
+                  undefined,
+                  [ts.factory.createNumericLiteral(0)]
+                ),
+                'map'
+              ),
+              undefined,
+              [mapCallback]
+            )
+          ),
+        ],
+        ts.NodeFlags.Const
+      )
+    );
   }
 
   static transformFile(
