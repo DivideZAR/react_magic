@@ -17,6 +17,7 @@ export class AnimationAnalyzer {
   private animations: ParsedAnimation[] = [];
   private warnings: string[] = [];
   private reactSpringAnimations: ParsedAnimation[] = [];
+  private variants: Record<string, any> = {};
 
   constructor(filePath: string, sourceCode: string) {
     this.filePath = filePath;
@@ -27,6 +28,7 @@ export class AnimationAnalyzer {
     this.animations = [];
     this.warnings = [];
     this.reactSpringAnimations = [];
+    this.variants = {};
 
     ts.forEachChild(this.sourceFile, (node) => {
       this.analyzeNode(node);
@@ -92,13 +94,37 @@ export class AnimationAnalyzer {
     const animateAttr = this.getAttribute(node, 'animate');
     const transitionAttr = this.getAttribute(node, 'transition');
     const initialAttr = this.getAttribute(node, 'initial');
+    const variantsAttr = this.getAttribute(node, 'variants');
 
-    if (!animateAttr) return;
+    if (!animateAttr && !variantsAttr) return;
 
-    const animateProps = this.parseJSXObjectExpression(animateAttr);
-    const transitionProps = transitionAttr
-      ? this.parseJSXObjectExpression(transitionAttr)
-      : { duration: 0.5, ease: 'easeInOut' };
+    let animateProps: Record<string, any> = {};
+    let transitionProps: Record<string, any> = { duration: 0.5, ease: 'easeInOut' };
+
+    if (animateAttr) {
+      const parsed = this.parseJSXAttributeValue(animateAttr);
+      if (typeof parsed === 'string' && variantsAttr) {
+        // Resolve variant string
+        const variantsName = this.getIdentifierName(variantsAttr);
+        if (variantsName && this.variants[variantsName] && this.variants[variantsName][parsed]) {
+          animateProps = this.variants[variantsName][parsed];
+          if (animateProps.transition) {
+            transitionProps = { ...transitionProps, ...animateProps.transition };
+          }
+        }
+      } else if (typeof parsed === 'object') {
+        animateProps = parsed;
+      }
+    } else if (variantsAttr) {
+      // If only variants but no explicit animate, we might not be able to resolve yet
+      // unless we assume 'animate' is passed from parent (staggerChildren)
+      // For now, let's just warn or handle common case
+    }
+
+    if (transitionAttr) {
+      const parsedTransition = this.parseJSXObjectExpression(transitionAttr);
+      transitionProps = { ...transitionProps, ...parsedTransition };
+    }
 
     const properties: AnimationProperty[] = [];
 
@@ -271,6 +297,18 @@ export class AnimationAnalyzer {
       ) {
         this.analyzeUseSpringCall(declaration.initializer);
       }
+
+      // Capture potential variants
+      if (
+        ts.isVariableDeclaration(declaration) &&
+        declaration.name &&
+        ts.isIdentifier(declaration.name) &&
+        declaration.initializer &&
+        ts.isObjectLiteralExpression(declaration.initializer)
+      ) {
+        const name = declaration.name.text;
+        this.variants[name] = this.parseObjectExpression(declaration.initializer);
+      }
     }
   }
 
@@ -415,6 +453,33 @@ export class AnimationAnalyzer {
     if (!expression || !ts.isObjectLiteralExpression(expression)) return {};
 
     return this.parseObjectExpression(expression);
+  }
+
+  private parseJSXAttributeValue(attr: ts.JsxAttribute): any {
+    const value = attr.initializer;
+    if (!value) return null;
+
+    if (ts.isStringLiteral(value)) {
+      return value.text;
+    }
+
+    if (ts.isJsxExpression(value)) {
+      const expression = value.expression;
+      if (!expression) return null;
+      return this.parsePropertyValue(expression);
+    }
+
+    return null;
+  }
+
+  private getIdentifierName(attr: ts.JsxAttribute): string | null {
+    const value = attr.initializer;
+    if (!value || !ts.isJsxExpression(value)) return null;
+
+    const expression = value.expression;
+    if (!expression || !ts.isIdentifier(expression)) return null;
+
+    return expression.text;
   }
 
   private parseObjectExpression(node: ts.ObjectLiteralExpression): Record<string, any> {

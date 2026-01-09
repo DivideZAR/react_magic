@@ -328,7 +328,12 @@ export class ASTTransformer {
       if (ts.isJsxAttribute(attr)) {
         const attrName = attr.name.getText();
 
-        if (attrName === 'animate' || attrName === 'transition' || attrName === 'initial') {
+        if (
+          attrName === 'animate' ||
+          attrName === 'transition' ||
+          attrName === 'initial' ||
+          attrName === 'variants'
+        ) {
           // Skip these animation props
           continue;
         }
