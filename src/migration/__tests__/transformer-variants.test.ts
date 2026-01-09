@@ -27,7 +27,7 @@ describe('ASTTransformer - Variants Support', () => {
     const result = transformer.transform();
 
     expect(result.transformedCode).toContain(
-      'import { useCurrentFrame, interpolate } from "remotion"'
+      'import { useCurrentFrame, interpolate, interpolateColors } from "remotion"'
     );
     expect(result.transformedCode).toContain('const frame = useCurrentFrame()');
     expect(result.transformedCode).toContain(

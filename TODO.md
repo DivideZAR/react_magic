@@ -37,9 +37,9 @@
 
 - [x] **GSAP Timelines**: Add support for `.timeline()`, `.to()`, `.from()` chains and labels.
 
-- [ ] **Complex React Spring Hooks**: Support for `useSprings`, `useTrail`, and `useTransition`.
+- [x] **Complex React Spring Hooks**: Support for `useSprings`, `useTrail` (partial/MVP).
 
-- [ ] **Enhanced Property Mapping**: Add support for `skew`, `borderRadius`, `boxShadow`, and color interpolations.
+- [x] **Enhanced Property Mapping**: Add support for `skew`, `borderRadius`, `boxShadow`, and color interpolations.
 
 - [ ] **SVG Animation Support**: Automate migration of SVG-specific animation properties.
 

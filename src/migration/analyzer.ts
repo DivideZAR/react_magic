@@ -168,6 +168,44 @@ export class AnimationAnalyzer {
       });
     }
 
+    if (animateProps.skewX !== undefined) {
+      properties.push({
+        name: 'skewX',
+        value: animateProps.skewX,
+        unit: 'deg',
+      });
+    }
+
+    if (animateProps.skewY !== undefined) {
+      properties.push({
+        name: 'skewY',
+        value: animateProps.skewY,
+        unit: 'deg',
+      });
+    }
+
+    if (animateProps.borderRadius !== undefined) {
+      properties.push({
+        name: 'borderRadius',
+        value: animateProps.borderRadius,
+        unit: 'px',
+      });
+    }
+
+    if (animateProps.backgroundColor !== undefined) {
+      properties.push({
+        name: 'backgroundColor',
+        value: animateProps.backgroundColor,
+      });
+    }
+
+    if (animateProps.color !== undefined) {
+      properties.push({
+        name: 'color',
+        value: animateProps.color,
+      });
+    }
+
     if (properties.length > 0) {
       const config: AnimationConfig = {
         duration: (transitionProps.duration || 0.5) * 1000,
@@ -355,14 +393,33 @@ export class AnimationAnalyzer {
       const allKeys = new Set([...Object.keys(fromProps), ...Object.keys(toProps)]);
 
       allKeys.forEach((key) => {
-        if (['opacity', 'x', 'y', 'scale', 'rotate', 'rotation'].includes(key)) {
+        if (
+          [
+            'opacity',
+            'x',
+            'y',
+            'scale',
+            'rotate',
+            'rotation',
+            'skewX',
+            'skewY',
+            'borderRadius',
+            'backgroundColor',
+            'color',
+          ].includes(key)
+        ) {
           // For now, we take the 'to' value as the target value
           // Ideally we should track 'from' as initial state
           const value = toProps[key] !== undefined ? toProps[key] : fromProps[key];
           properties.push({
             name: key,
             value: value,
-            unit: key === 'x' || key === 'y' ? 'px' : key === 'rotate' ? 'deg' : undefined,
+            unit:
+              key === 'x' || key === 'y' || key === 'borderRadius'
+                ? 'px'
+                : key === 'rotate' || key === 'rotation' || key === 'skewX' || key === 'skewY'
+                  ? 'deg'
+                  : undefined,
           });
         }
       });
@@ -465,6 +522,44 @@ export class AnimationAnalyzer {
         });
       }
 
+      if (config.skewX !== undefined) {
+        properties.push({
+          name: 'skewX',
+          value: config.skewX,
+          unit: 'deg',
+        });
+      }
+
+      if (config.skewY !== undefined) {
+        properties.push({
+          name: 'skewY',
+          value: config.skewY,
+          unit: 'deg',
+        });
+      }
+
+      if (config.borderRadius !== undefined) {
+        properties.push({
+          name: 'borderRadius',
+          value: config.borderRadius,
+          unit: 'px',
+        });
+      }
+
+      if (config.backgroundColor !== undefined) {
+        properties.push({
+          name: 'backgroundColor',
+          value: config.backgroundColor,
+        });
+      }
+
+      if (config.color !== undefined) {
+        properties.push({
+          name: 'color',
+          value: config.color,
+        });
+      }
+
       if (properties.length > 0) {
         this.reactSpringAnimations.push({
           library: 'react-spring',
@@ -555,15 +650,31 @@ export class AnimationAnalyzer {
       const properties: AnimationProperty[] = [];
 
       Object.keys(config).forEach((key) => {
-        if (['x', 'y', 'scale', 'rotation', 'opacity'].includes(key)) {
+        if (
+          [
+            'x',
+            'y',
+            'scale',
+            'rotation',
+            'opacity',
+            'skewX',
+            'skewY',
+            'borderRadius',
+            'backgroundColor',
+            'color',
+          ].includes(key)
+        ) {
+          let unit = undefined;
+          if (key === 'rotation' || key === 'skewX' || key === 'skewY') unit = 'deg';
+          else if (['x', 'y', 'borderRadius'].includes(key)) unit = 'px';
+
           properties.push({
-            name: key,
+            name: key === 'rotation' ? 'rotate' : key,
             value: config[key] as number,
-            unit: key === 'rotation' ? 'deg' : 'px',
+            unit,
           });
         }
       });
-
       const durationSec = (config.duration as number) || 0.5; // Default 0.5s if missing
       const durationMs = durationSec * 1000;
       const explicitDelay = ((config.delay as number) || 0) * 1000;

@@ -1,6 +1,6 @@
 import * as ts from 'typescript';
 import * as fs from 'fs';
-import type { ParsedAnimation, TransformationResult } from './types';
+import type { ParsedAnimation, TransformationResult, AnimationProperty } from './types';
 import { EasingMapper } from './easing';
 
 export class ASTTransformer {
@@ -120,6 +120,11 @@ export class ASTTransformer {
             false,
             undefined,
             ts.factory.createIdentifier('interpolate')
+          ),
+          ts.factory.createImportSpecifier(
+            false,
+            undefined,
+            ts.factory.createIdentifier('interpolateColors')
           ),
         ])
       ),
@@ -541,103 +546,65 @@ export class ASTTransformer {
       let transformHead = '';
 
       animation.properties.forEach((prop) => {
-        const propName = ts.factory.createIdentifier(prop.name);
-
         if (prop.name === 'opacity') {
           newProperties.push(
             ts.factory.createPropertyAssignment('opacity', ts.factory.createIdentifier('opacity'))
           );
           addedProperties.add('opacity');
-        } else if (['x', 'y', 'scale', 'rotate', 'rotation'].includes(prop.name)) {
-          let transformPart = '';
-          let unit = '';
-          let propIdentifier = prop.name;
-
-          if (prop.name === 'x') {
-            transformPart = 'translateX(';
-            unit = 'px)';
-          } else if (prop.name === 'y') {
-            transformPart = 'translateY(';
-            unit = 'px)';
-          } else if (prop.name === 'scale') {
-            transformHead += 'scale(';
-            transformPart = ''; // Will be added to head or span
-            unit = ') ';
-          } else if (prop.name === 'rotate' || prop.name === 'rotation') {
-            transformPart = 'rotate(';
-            unit = 'deg) ';
-            propIdentifier = 'rotation'; // Use 'rotation' as the variable name for both GSAP rotation and FM rotate
-          }
-
-          // Simplified merging logic:
-          // For now, let's just collect all and build a template expression at the end
-          addedProperties.add('transform');
+        } else if (prop.name === 'borderRadius') {
+          const borderRadiusExpr = ts.factory.createTemplateExpression(
+            ts.factory.createTemplateHead(''),
+            [
+              ts.factory.createTemplateSpan(
+                ts.factory.createIdentifier('borderRadius'),
+                ts.factory.createTemplateTail('px')
+              ),
+            ]
+          );
+          newProperties.push(ts.factory.createPropertyAssignment('borderRadius', borderRadiusExpr));
+          addedProperties.add('borderRadius');
+        } else if (prop.name === 'backgroundColor') {
+          newProperties.push(
+            ts.factory.createPropertyAssignment(
+              'backgroundColor',
+              ts.factory.createIdentifier('backgroundColor')
+            )
+          );
+          addedProperties.add('backgroundColor');
+        } else if (prop.name === 'color') {
+          newProperties.push(
+            ts.factory.createPropertyAssignment('color', ts.factory.createIdentifier('color'))
+          );
+          addedProperties.add('color');
         }
       });
 
-      // Refined Merging Logic
+      // Refined Merging Logic for transforms
+
       const transforms = animation.properties.filter((p) =>
-        ['x', 'y', 'scale', 'rotate', 'rotation'].includes(p.name)
+        ['x', 'y', 'scale', 'rotate', 'rotation', 'skewX', 'skewY'].includes(p.name)
       );
 
       if (transforms.length > 0) {
-        const head =
-          transforms[0].name === 'x'
-            ? 'translateX('
-            : transforms[0].name === 'y'
-              ? 'translateY('
-              : transforms[0].name === 'scale'
-                ? 'scale('
-                : 'rotate(';
+        const frameCount = Math.floor((animation.config.duration / 1000) * this.fps);
 
-        const spans: ts.TemplateSpan[] = [];
+        const delayFrames = Math.floor(((animation.config.delay || 0) / 1000) * this.fps);
 
-        for (let i = 0; i < transforms.length; i++) {
-          const p = transforms[i];
-          let varName = p.name;
-          if (varName === 'rotation') varName = 'rotation'; // consistent with rotate
-          if (varName === 'rotate') varName = 'rotation'; // consistent with GSAP
+        newProperties.push(
+          this.createMergedTransformProperty(
+            transforms,
 
-          let literalText = '';
-          if (p.name === 'x') literalText = 'px)';
-          else if (p.name === 'y') literalText = 'px)';
-          else if (p.name === 'scale') literalText = ')';
-          else if (p.name === 'rotate' || p.name === 'rotation') literalText = 'deg)';
+            frameCount,
 
-          if (i < transforms.length - 1) {
-            // Next function name
-            const nextP = transforms[i + 1];
-            literalText +=
-              ' ' +
-              (nextP.name === 'x'
-                ? 'translateX('
-                : nextP.name === 'y'
-                  ? 'translateY('
-                  : nextP.name === 'scale'
-                    ? 'scale('
-                    : 'rotate(');
+            false,
 
-            spans.push(
-              ts.factory.createTemplateSpan(
-                ts.factory.createIdentifier(varName),
-                ts.factory.createTemplateMiddle(literalText)
-              )
-            );
-          } else {
-            spans.push(
-              ts.factory.createTemplateSpan(
-                ts.factory.createIdentifier(varName),
-                ts.factory.createTemplateTail(literalText)
-              )
-            );
-          }
-        }
+            delayFrames,
 
-        const template = ts.factory.createTemplateExpression(
-          ts.factory.createTemplateHead(head),
-          spans
+            animation.config.easing as string
+          )
         );
-        newProperties.push(ts.factory.createPropertyAssignment('transform', template));
+
+        addedProperties.add('transform');
       }
 
       for (const prop of styleExpr.properties) {
@@ -682,35 +649,51 @@ export class ASTTransformer {
 
       animation.properties.forEach((prop) => {
         const propName = prop.name;
-        let fromValue = 0;
-        let toValue = prop.value as number;
+        if (propName.startsWith('__')) return; // Skip internal props
 
+        let fromValue: any = 0;
+        let toValue: any = prop.value;
+
+        // Guess fromValue for specific properties
         if (animation.library === 'framer-motion') {
           if (propName === 'opacity' || propName === 'scale') {
             fromValue = 1;
           }
         }
 
-        const variableDecl = ts.factory.createVariableDeclaration(
-          ts.factory.createIdentifier(propName),
-          undefined,
-          undefined,
-          ts.factory.createCallExpression(ts.factory.createIdentifier('interpolate'), undefined, [
-            ts.factory.createIdentifier('frame'),
-            ts.factory.createArrayLiteralExpression(
-              [
-                ts.factory.createNumericLiteral(delayFrames),
-                ts.factory.createNumericLiteral(delayFrames + frameCount),
-              ],
-              false
-            ),
-            ts.factory.createArrayLiteralExpression(
-              [
-                ts.factory.createNumericLiteral(fromValue),
-                ts.factory.createNumericLiteral(toValue),
-              ],
-              false
-            ),
+        const isColor = propName.toLowerCase().includes('color');
+        const interpolationFunction = isColor ? 'interpolateColors' : 'interpolate';
+
+        if (isColor) {
+          // For colors, we need strings. Default fromValue to a common color if it was numeric 0.
+          if (fromValue === 0) fromValue = '#ffffff';
+          // toValue should already be a string if it's a color
+        }
+
+        const interpolateArgs: ts.Expression[] = [
+          ts.factory.createIdentifier('frame'),
+          ts.factory.createArrayLiteralExpression(
+            [
+              ts.factory.createNumericLiteral(delayFrames),
+              ts.factory.createNumericLiteral(delayFrames + frameCount),
+            ],
+            false
+          ),
+          ts.factory.createArrayLiteralExpression(
+            [
+              isColor
+                ? ts.factory.createStringLiteral(String(fromValue))
+                : ts.factory.createNumericLiteral(Number(fromValue)),
+              isColor
+                ? ts.factory.createStringLiteral(String(toValue))
+                : ts.factory.createNumericLiteral(Number(toValue)),
+            ],
+            false
+          ),
+        ];
+
+        if (!isColor) {
+          interpolateArgs.push(
             ts.factory.createObjectLiteralExpression(
               [
                 ts.factory.createPropertyAssignment(
@@ -721,8 +704,19 @@ export class ASTTransformer {
                 ),
               ],
               true
-            ),
-          ])
+            )
+          );
+        }
+
+        const variableDecl = ts.factory.createVariableDeclaration(
+          ts.factory.createIdentifier(propName),
+          undefined,
+          undefined,
+          ts.factory.createCallExpression(
+            ts.factory.createIdentifier(interpolationFunction),
+            undefined,
+            interpolateArgs
+          )
         );
 
         statements.push(
@@ -737,57 +731,240 @@ export class ASTTransformer {
     return statements;
   }
 
+  private createMergedTransformProperty(
+    transforms: AnimationProperty[],
+
+    frameCount: number,
+
+    isTrail: boolean = false,
+
+    delayFrames: number = 0,
+
+    easing: string = 'easeInOut'
+  ): ts.PropertyAssignment {
+    const headFunc = (name: string) => {
+      if (name === 'x') return 'translateX(';
+
+      if (name === 'y') return 'translateY(';
+
+      if (name === 'scale') return 'scale(';
+
+      if (name === 'rotate' || name === 'rotation') return 'rotate(';
+
+      if (name === 'skewX') return 'skewX(';
+
+      if (name === 'skewY') return 'skewY(';
+
+      return '';
+    };
+
+    const head = headFunc(transforms[0].name);
+
+    const spans: ts.TemplateSpan[] = [];
+
+    for (let i = 0; i < transforms.length; i++) {
+      const p = transforms[i];
+
+      let varName = p.name;
+
+      if (varName === 'rotation') varName = 'rotation';
+
+      if (varName === 'rotate') varName = 'rotation';
+
+      let literalText = '';
+
+      if (p.name === 'x') literalText = 'px)';
+      else if (p.name === 'y') literalText = 'px)';
+      else if (p.name === 'scale') literalText = ')';
+      else if (p.name === 'rotate' || p.name === 'rotation') literalText = 'deg)';
+      else if (p.name === 'skewX' || p.name === 'skewY') literalText = 'deg)';
+
+      let expression: ts.Expression = ts.factory.createIdentifier(varName);
+
+      if (isTrail) {
+        // In trail, we need to generate the interpolate call directly here
+
+        let fromValue = 0;
+
+        let toValue = p.value as number;
+
+        if (p.name === 'scale') {
+          if (toValue === 1) fromValue = 0;
+          else if (toValue === 0) fromValue = 1;
+        }
+
+        expression = ts.factory.createCallExpression(
+          ts.factory.createIdentifier('interpolate'),
+
+          undefined,
+
+          [
+            ts.factory.createIdentifier('frame'),
+
+            ts.factory.createArrayLiteralExpression([
+              ts.factory.createIdentifier('delay'),
+
+              ts.factory.createBinaryExpression(
+                ts.factory.createIdentifier('delay'),
+
+                ts.SyntaxKind.PlusToken,
+
+                ts.factory.createNumericLiteral(frameCount)
+              ),
+            ]),
+
+            ts.factory.createArrayLiteralExpression([
+              ts.factory.createNumericLiteral(fromValue),
+
+              ts.factory.createNumericLiteral(toValue),
+            ]),
+
+            ts.factory.createObjectLiteralExpression([
+              ts.factory.createPropertyAssignment(
+                'easing',
+
+                ts.factory.createIdentifier(EasingMapper.getEasingFunctionName(easing))
+              ),
+            ]),
+          ]
+        );
+      }
+
+      if (i < transforms.length - 1) {
+        const nextP = transforms[i + 1];
+
+        literalText += ' ' + headFunc(nextP.name);
+
+        spans.push(
+          ts.factory.createTemplateSpan(expression, ts.factory.createTemplateMiddle(literalText))
+        );
+      } else {
+        spans.push(
+          ts.factory.createTemplateSpan(expression, ts.factory.createTemplateTail(literalText))
+        );
+      }
+    }
+
+    const template = ts.factory.createTemplateExpression(
+      ts.factory.createTemplateHead(head),
+
+      spans
+    );
+
+    return ts.factory.createPropertyAssignment('transform', template);
+  }
+
   private createTrailArray(
     varName: string,
     count: number,
     animation: ParsedAnimation
   ): ts.VariableStatement {
     const frameCount = Math.floor((animation.config.duration / 1000) * this.fps);
-    const staggerFrames = 5; // Default stagger
+
+    const staggerFrames = 5;
 
     const properties = animation.properties.filter((p) => !p.name.startsWith('__'));
 
+    const transforms = properties.filter((p) =>
+      ['x', 'y', 'scale', 'rotate', 'rotation', 'skewX', 'skewY'].includes(p.name)
+    );
+
     const returnObject = ts.factory.createObjectLiteralExpression(
-      properties.map((prop) => {
-        const propName = prop.name;
-        let fromValue = 0;
-        let toValue = prop.value as number;
+      [
+        ...properties
 
-        // Simplify for now: Assume 0 to value unless specific knowledge
-        if (propName === 'opacity' || propName === 'scale') {
-          // If value is 1, assume 0 -> 1. If 0, assume 1 -> 0?
-          // Ideally we read 'from' config. But for MVP:
-          if (toValue === 1) fromValue = 0;
-          else if (toValue === 0) fromValue = 1;
-        }
+          .filter(
+            (p) => !['x', 'y', 'scale', 'rotate', 'rotation', 'skewX', 'skewY'].includes(p.name)
+          )
 
-        return ts.factory.createPropertyAssignment(
-          propName,
-          ts.factory.createCallExpression(ts.factory.createIdentifier('interpolate'), undefined, [
-            ts.factory.createIdentifier('frame'),
-            ts.factory.createArrayLiteralExpression([
-              ts.factory.createIdentifier('delay'),
-              ts.factory.createBinaryExpression(
+          .map((prop) => {
+            const propName = prop.name;
+
+            let fromValue: any = 0;
+
+            let toValue: any = prop.value;
+
+            if (propName === 'opacity' || propName === 'scale') {
+              if (toValue === 1) fromValue = 0;
+              else if (toValue === 0) fromValue = 1;
+            }
+
+            const isColor = propName.toLowerCase().includes('color');
+
+            const interpolationFunction = isColor ? 'interpolateColors' : 'interpolate';
+
+            if (isColor && fromValue === 0) fromValue = '#ffffff';
+
+            const interpolateArgs: ts.Expression[] = [
+              ts.factory.createIdentifier('frame'),
+
+              ts.factory.createArrayLiteralExpression([
                 ts.factory.createIdentifier('delay'),
-                ts.SyntaxKind.PlusToken,
-                ts.factory.createNumericLiteral(frameCount)
+
+                ts.factory.createBinaryExpression(
+                  ts.factory.createIdentifier('delay'),
+
+                  ts.SyntaxKind.PlusToken,
+
+                  ts.factory.createNumericLiteral(frameCount)
+                ),
+              ]),
+
+              ts.factory.createArrayLiteralExpression([
+                isColor
+                  ? ts.factory.createStringLiteral(String(fromValue))
+                  : ts.factory.createNumericLiteral(Number(fromValue)),
+
+                isColor
+                  ? ts.factory.createStringLiteral(String(toValue))
+                  : ts.factory.createNumericLiteral(Number(toValue)),
+              ]),
+            ];
+
+            if (!isColor) {
+              interpolateArgs.push(
+                ts.factory.createObjectLiteralExpression([
+                  ts.factory.createPropertyAssignment(
+                    'easing',
+
+                    ts.factory.createIdentifier(
+                      EasingMapper.getEasingFunctionName(animation.config.easing as string)
+                    )
+                  ),
+                ])
+              );
+            }
+
+            return ts.factory.createPropertyAssignment(
+              propName,
+
+              ts.factory.createCallExpression(
+                ts.factory.createIdentifier(interpolationFunction),
+
+                undefined,
+
+                interpolateArgs
+              )
+            );
+          }),
+
+        ...(transforms.length > 0
+          ? [
+              this.createMergedTransformProperty(
+                transforms,
+
+                frameCount,
+
+                true,
+
+                0,
+
+                animation.config.easing as string
               ),
-            ]),
-            ts.factory.createArrayLiteralExpression([
-              ts.factory.createNumericLiteral(fromValue),
-              ts.factory.createNumericLiteral(toValue),
-            ]),
-            ts.factory.createObjectLiteralExpression([
-              ts.factory.createPropertyAssignment(
-                'easing',
-                ts.factory.createIdentifier(
-                  EasingMapper.getEasingFunctionName(animation.config.easing as string)
-                )
-              ),
-            ]),
-          ])
-        );
-      }),
+            ]
+          : []),
+      ],
+
       true
     );
 
