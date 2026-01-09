@@ -27,13 +27,9 @@ export const RotatingCube3D: React.FC = () => {
 
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#1a1a2e' }}>
-      {/* @ts-ignore */}
       <ThreeCanvas width={width} height={height}>
-        {/* @ts-ignore */}
         <ambientLight intensity={0.5} />
-        {/* @ts-ignore */}
         <pointLight position={[10, 10, 10]} intensity={1} />
-        {/* @ts-ignore */}
         <mesh ref={meshRef}>
           <boxGeometry args={[3, 3, 3]} />
           <meshStandardMaterial color="#e94560" metalness={0.5} roughness={0.1} />

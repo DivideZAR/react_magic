@@ -40,31 +40,19 @@ export const CameraAnimation3D: React.FC = () => {
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#1b1b1b' }}>
       <ThreeCanvas width={width} height={height}>
-        {/* @ts-ignore */}
         <ambientLight intensity={0.5} />
-        {/* @ts-ignore */}
         <directionalLight position={[10, 10, 10]} intensity={1} />
-        {/* @ts-ignore */}
         <pointLight position={[-10, -10, -10]} intensity={0.5} color="#ff006e" />
-        {/* @ts-ignore */}
         <mesh ref={meshRef} position={[0, 0, 0]}>
-          {/* @ts-ignore */}
           <octahedronGeometry args={[2, 0]} />
-          {/* @ts-ignore */}
           <meshStandardMaterial color="#ffbe0b" metalness={0.6} roughness={0.3} />
         </mesh>
-        {/* @ts-ignore */}
         <mesh position={[3, 0, 0]}>
-          {/* @ts-ignore */}
           <dodecahedronGeometry args={[1.5, 0]} />
-          {/* @ts-ignore */}
           <meshStandardMaterial color="#fb5607" metalness={0.6} roughness={0.3} />
         </mesh>
-        {/* @ts-ignore */}
         <mesh position={[-3, 0, 0]}>
-          {/* @ts-ignore */}
           <icosahedronGeometry args={[1.5, 0]} />
-          {/* @ts-ignore */}
           <meshStandardMaterial color="#ff006e" metalness={0.6} roughness={0.3} />
         </mesh>
       </ThreeCanvas>

@@ -29,16 +29,10 @@ export const TextAnimation3D: React.FC = () => {
 
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#16213e' }}>
-      {/* @ts-ignore */}
       <ThreeCanvas width={width} height={height}>
-        {/* @ts-ignore */}
         <ambientLight intensity={0.5} />
-        {/* @ts-ignore */}
         <pointLight position={[10, 10, 10]} intensity={1} />
-        {/* @ts-ignore */}
         <pointLight position={[-10, -10, -10]} intensity={0.5} color="#e94560" />
-        {/* @ts-ignore */}
-        {/* @ts-ignore */}
         <mesh ref={meshRef} position={[0, 0, 0]}>
           <boxGeometry args={[6, 1.5, 0.3]} />
           <meshStandardMaterial

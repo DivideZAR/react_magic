@@ -32,16 +32,10 @@ export const FloatingSphere3D: React.FC = () => {
 
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#0f3460' }}>
-      {/* @ts-ignore */}
       <ThreeCanvas width={width} height={height}>
-        {/* @ts-ignore */}
         <ambientLight intensity={0.5} />
-        {/* @ts-ignore */}
         <pointLight position={[10, 10, 10]} intensity={1} />
-        {/* @ts-ignore */}
         <pointLight position={[-10, -10, -10]} intensity={0.5} color="#e94560" />
-        {/* @ts-ignore */}
-        {/* @ts-ignore */}
         <mesh ref={meshRef}>
           <sphereGeometry args={[2, 64, 64]} />
           <meshStandardMaterial color={color} metalness={0.7} roughness={0.2} />

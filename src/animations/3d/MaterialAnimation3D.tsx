@@ -66,31 +66,19 @@ export const MaterialAnimation3D: React.FC = () => {
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#1a1a2e' }}>
       <ThreeCanvas width={width} height={height}>
-        {/* @ts-ignore */}
         <ambientLight intensity={0.5} />
-        {/* @ts-ignore */}
         <directionalLight position={[10, 10, 10]} intensity={1} />
-        {/* @ts-ignore */}
         <pointLight position={[-10, -10, -10]} intensity={0.5} />
-        {/* @ts-ignore */}
         <mesh ref={meshRef1} position={[-3, 0, 0]} rotation={[0, frame * 0.02, 0]}>
-          {/* @ts-ignore */}
           <sphereGeometry args={[2, 64, 64]} />
-          {/* @ts-ignore */}
           <meshStandardMaterial />
         </mesh>
-        {/* @ts-ignore */}
         <mesh ref={meshRef2} position={[0, 0, 0]} rotation={[frame * 0.02, 0, 0]}>
-          {/* @ts-ignore */}
           <boxGeometry args={[3, 3, 3]} />
-          {/* @ts-ignore */}
           <meshStandardMaterial />
         </mesh>
-        {/* @ts-ignore */}
         <mesh ref={meshRef3} position={[3, 0, 0]} rotation={[0, 0, frame * 0.02]}>
-          {/* @ts-ignore */}
           <torusGeometry args={[2, 0.8, 16, 100]} />
-          {/* @ts-ignore */}
           <meshStandardMaterial />
         </mesh>
       </ThreeCanvas>

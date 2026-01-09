@@ -1,120 +1,34 @@
-declare namespace JSX {
-  interface IntrinsicElements {
-    ambientLight: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.AmbientLight>,
-      THREE.AmbientLight
-    > & { intensity?: number };
-    pointLight: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.PointLight>,
-      THREE.PointLight
-    > & {
-      color?: string | number;
-      position?: [number, number, number];
-      intensity?: number;
-    };
-    spotLight: React.DetailedHTMLProps<React.HTMLAttributes<THREE.SpotLight>, THREE.SpotLight>;
-    directionalLight: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.DirectionalLight>,
-      THREE.DirectionalLight
-    > & { position?: [number, number, number]; intensity?: number };
-    mesh: React.DetailedHTMLProps<React.HTMLAttributes<THREE.Mesh>, THREE.Mesh> & {
-      position?: [number, number, number];
-      rotation?: [number, number, number];
-      scale?: number | [number, number, number];
-    };
-    boxGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.BoxGeometry>,
-      THREE.BoxGeometry
-    > & { args?: [number, number, number] };
-    sphereGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.SphereGeometry>,
-      THREE.SphereGeometry
-    > & { args?: [number, number, number] };
-    cylinderGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.CylinderGeometry>,
-      THREE.CylinderGeometry
-    > & { args?: [number, number, number] };
-    coneGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.ConeGeometry>,
-      THREE.ConeGeometry
-    > & { args?: [number, number, number] };
-    torusGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.TorusGeometry>,
-      THREE.TorusGeometry
-    > & { args?: [number, number, number, number] };
-    torusKnotGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.TorusKnotGeometry>,
-      THREE.TorusKnotGeometry
-    > & { args?: [number, number, number, number] };
-    octahedronGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.OctahedronGeometry>,
-      THREE.OctahedronGeometry
-    > & { args?: [number, number] };
-    dodecahedronGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.DodecahedronGeometry>,
-      THREE.DodecahedronGeometry
-    > & { args?: [number, number] };
-    icosahedronGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.IcosahedronGeometry>,
-      THREE.IcosahedronGeometry
-    > & { args?: [number, number] };
-    planeGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.PlaneGeometry>,
-      THREE.PlaneGeometry
-    > & { args?: [number, number] };
-    circleGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.CircleGeometry>,
-      THREE.CircleGeometry
-    > & { args?: [number, number] };
-    bufferGeometry: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.BufferGeometry>,
-      THREE.BufferGeometry
-    >;
-    meshStandardMaterial: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.MeshStandardMaterial>,
-      THREE.MeshStandardMaterial
-    > & {
-      color?: string | number;
-      metalness?: number;
-      roughness?: number;
-      opacity?: number;
-      transparent?: boolean;
-    };
-    meshBasicMaterial: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.MeshBasicMaterial>,
-      THREE.MeshBasicMaterial
-    >;
-    meshPhongMaterial: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.MeshPhongMaterial>,
-      THREE.MeshPhongMaterial
-    >;
-    meshLambertMaterial: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.MeshLambertMaterial>,
-      THREE.MeshLambertMaterial
-    >;
-    points: React.DetailedHTMLProps<React.HTMLAttributes<THREE.Points>, THREE.Points> & {
-      position?: [number, number, number];
-      rotation?: [number, number, number];
-    };
-    pointsMaterial: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.PointsMaterial>,
-      THREE.PointsMaterial
-    > & {
-      size?: number;
-      color?: string | number;
-      vertexColors?: boolean;
-      transparent?: boolean;
-      opacity?: number;
-    };
-    bufferAttribute: React.DetailedHTMLProps<
-      React.HTMLAttributes<THREE.BufferAttribute>,
-      THREE.BufferAttribute
-    > & {
-      attach?: string;
-      count?: number;
-      array?: ArrayLike<number>;
-      itemSize?: number;
-    };
-    group: React.DetailedHTMLProps<React.HTMLAttributes<THREE.Group>, THREE.Group>;
+import * as THREE from 'three';
+import { ThreeElement } from '@react-three/fiber';
+
+declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      ambientLight: ThreeElement<typeof THREE.AmbientLight>;
+      pointLight: ThreeElement<typeof THREE.PointLight>;
+      spotLight: ThreeElement<typeof THREE.SpotLight>;
+      directionalLight: ThreeElement<typeof THREE.DirectionalLight>;
+      mesh: ThreeElement<typeof THREE.Mesh>;
+      boxGeometry: ThreeElement<typeof THREE.BoxGeometry>;
+      sphereGeometry: ThreeElement<typeof THREE.SphereGeometry>;
+      cylinderGeometry: ThreeElement<typeof THREE.CylinderGeometry>;
+      coneGeometry: ThreeElement<typeof THREE.ConeGeometry>;
+      torusGeometry: ThreeElement<typeof THREE.TorusGeometry>;
+      torusKnotGeometry: ThreeElement<typeof THREE.TorusKnotGeometry>;
+      octahedronGeometry: ThreeElement<typeof THREE.OctahedronGeometry>;
+      dodecahedronGeometry: ThreeElement<typeof THREE.DodecahedronGeometry>;
+      icosahedronGeometry: ThreeElement<typeof THREE.IcosahedronGeometry>;
+      planeGeometry: ThreeElement<typeof THREE.PlaneGeometry>;
+      circleGeometry: ThreeElement<typeof THREE.CircleGeometry>;
+      bufferGeometry: ThreeElement<typeof THREE.BufferGeometry>;
+      meshStandardMaterial: ThreeElement<typeof THREE.MeshStandardMaterial>;
+      meshBasicMaterial: ThreeElement<typeof THREE.MeshBasicMaterial>;
+      meshPhongMaterial: ThreeElement<typeof THREE.MeshPhongMaterial>;
+      meshLambertMaterial: ThreeElement<typeof THREE.MeshLambertMaterial>;
+      points: ThreeElement<typeof THREE.Points>;
+      pointsMaterial: ThreeElement<typeof THREE.PointsMaterial>;
+      bufferAttribute: ThreeElement<typeof THREE.BufferAttribute>;
+      group: ThreeElement<typeof THREE.Group>;
+    }
   }
 }

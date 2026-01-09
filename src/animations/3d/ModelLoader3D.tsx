@@ -33,17 +33,11 @@ export const ModelLoader3D: React.FC = () => {
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#0d1b2a' }}>
       <ThreeCanvas width={width} height={height}>
-        {/* @ts-ignore */}
         <ambientLight intensity={0.5} />
-        {/* @ts-ignore */}
         <directionalLight position={[10, 10, 10]} intensity={1} />
-        {/* @ts-ignore */}
         <pointLight position={[-10, -10, -10]} intensity={0.5} color="#e94560" />
-        {/* @ts-ignore */}
         <mesh ref={meshRef}>
-          {/* @ts-ignore */}
           <torusKnotGeometry args={[1.5, 0.5, 100, 16]} />
-          {/* @ts-ignore */}
           <meshStandardMaterial color="#4cc9f0" metalness={0.7} roughness={0.2} />
         </mesh>
       </ThreeCanvas>
