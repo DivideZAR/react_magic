@@ -6,7 +6,7 @@ import { createParticleSystem, updateParticles, createSphereParticles } from '..
 
 export const ParticleEffect3D: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps, durationInFrames, width, height } = useVideoConfig();
 
   const particlesRef = React.useRef<THREE.Points | null>(null);
   const sphereParticlesRef = React.useRef<THREE.Points | null>(null);
@@ -17,7 +17,8 @@ export const ParticleEffect3D: React.FC = () => {
     }
 
     if (sphereParticlesRef.current) {
-      const positions = sphereParticlesRef.current.geometry.attributes.position.array as Float32Array;
+      const positions = sphereParticlesRef.current.geometry.attributes.position
+        .array as Float32Array;
       const count = positions.length / 3;
       const time = frame * 0.02;
 
@@ -38,7 +39,7 @@ export const ParticleEffect3D: React.FC = () => {
 
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#0b0c10' }}>
-      <ThreeCanvas>
+      <ThreeCanvas width={width} height={height}>
         <ambientLight intensity={0.3} />
         <pointLight position={[10, 10, 10]} intensity={1} color="#66fcf1" />
         <pointLight position={[-10, -10, -10]} intensity={0.5} color="#45a29e" />

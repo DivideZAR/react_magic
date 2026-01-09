@@ -6,7 +6,7 @@ import { createCameraPath, orbitCamera } from '../../utils/3d';
 
 export const CameraAnimation3D: React.FC = () => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const { durationInFrames, width, height } = useVideoConfig();
 
   const cameraPath = createCameraPath({
     frame,
@@ -39,7 +39,7 @@ export const CameraAnimation3D: React.FC = () => {
 
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#1b1b1b' }}>
-      <ThreeCanvas>
+      <ThreeCanvas width={width} height={height}>
         {/* @ts-ignore */}
         <ambientLight intensity={0.5} />
         {/* @ts-ignore */}
@@ -77,6 +77,7 @@ const ThreeCamera: React.FC<{
   lookAt: [number, number, number];
   children: React.ReactNode;
 }> = ({ position, lookAt, children }) => {
+  const { width, height } = useVideoConfig();
   const cameraRef = React.useRef<THREE.PerspectiveCamera>(null);
 
   React.useEffect(() => {
@@ -87,7 +88,7 @@ const ThreeCamera: React.FC<{
   }, [position, lookAt]);
 
   return (
-    <ThreeCanvas>
+    <ThreeCanvas width={width} height={height}>
       {children}
     </ThreeCanvas>
   );

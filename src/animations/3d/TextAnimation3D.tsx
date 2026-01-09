@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 export const TextAnimation3D: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps, durationInFrames, width, height } = useVideoConfig();
 
   const opacity = interpolate(
     frame,
@@ -30,7 +30,7 @@ export const TextAnimation3D: React.FC = () => {
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#16213e' }}>
       {/* @ts-ignore */}
-      <ThreeCanvas>
+      <ThreeCanvas width={width} height={height}>
         {/* @ts-ignore */}
         <ambientLight intensity={0.5} />
         {/* @ts-ignore */}

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 export const RotatingCube3D: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps, durationInFrames, width, height } = useVideoConfig();
 
   const rotationX = interpolate(frame, [0, durationInFrames], [0, Math.PI * 2]);
   const rotationY = interpolate(frame, [0, durationInFrames], [0, Math.PI * 4]);
@@ -28,7 +28,7 @@ export const RotatingCube3D: React.FC = () => {
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#1a1a2e' }}>
       {/* @ts-ignore */}
-      <ThreeCanvas>
+      <ThreeCanvas width={width} height={height}>
         {/* @ts-ignore */}
         <ambientLight intensity={0.5} />
         {/* @ts-ignore */}

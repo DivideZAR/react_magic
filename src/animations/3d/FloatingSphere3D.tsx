@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 export const FloatingSphere3D: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps, durationInFrames, width, height } = useVideoConfig();
 
   const yOffset = interpolate(frame, [0, durationInFrames], [0, Math.PI * 4]);
   const yPosition = Math.sin(yOffset) * 2;
@@ -33,7 +33,7 @@ export const FloatingSphere3D: React.FC = () => {
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#0f3460' }}>
       {/* @ts-ignore */}
-      <ThreeCanvas>
+      <ThreeCanvas width={width} height={height}>
         {/* @ts-ignore */}
         <ambientLight intensity={0.5} />
         {/* @ts-ignore */}

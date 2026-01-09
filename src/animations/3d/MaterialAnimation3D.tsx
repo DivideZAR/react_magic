@@ -6,7 +6,7 @@ import { animateMaterial } from '../../utils/3d';
 
 export const MaterialAnimation3D: React.FC = () => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
+  const { durationInFrames, width, height } = useVideoConfig();
 
   const material1 = animateMaterial({
     frame,
@@ -65,7 +65,7 @@ export const MaterialAnimation3D: React.FC = () => {
 
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#1a1a2e' }}>
-      <ThreeCanvas>
+      <ThreeCanvas width={width} height={height}>
         {/* @ts-ignore */}
         <ambientLight intensity={0.5} />
         {/* @ts-ignore */}
