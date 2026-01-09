@@ -24,6 +24,16 @@ export class ASTTransformer {
   }
 
   transform(): TransformationResult {
+    // If no animations, return original code unchanged
+    if (this.animations.length === 0) {
+      return {
+        originalCode: this.sourceFile.getFullText(),
+        transformedCode: this.sourceFile.getFullText(),
+        changes: this.changes,
+        warnings: this.warnings,
+      };
+    }
+
     const result = ts.transform(this.sourceFile, [
       (context) => {
         const visitor: ts.Visitor = (node) => {
@@ -61,15 +71,28 @@ export class ASTTransformer {
 
   private transformImports(node: ts.ImportDeclaration): ts.ImportDeclaration | ts.Node | undefined {
     const importSource = node.moduleSpecifier.getText().replace(/['"]/g, '');
+    const hasAnimations = this.animations.length > 0;
 
     if (importSource.includes('framer-motion')) {
       this.changes.push(`Removed framer-motion import: ${importSource}`);
+      // Replace with Remotion imports if we have animations
+      if (hasAnimations) {
+        return this.createRemotionImport();
+      }
       return undefined;
     } else if (importSource.includes('gsap')) {
       this.changes.push(`Removed gsap import: ${importSource}`);
+      // Replace with Remotion imports if we have animations
+      if (hasAnimations) {
+        return this.createRemotionImport();
+      }
       return undefined;
     } else if (importSource.includes('@react-spring')) {
       this.changes.push(`Removed @react-spring import: ${importSource}`);
+      // Replace with Remotion imports if we have animations
+      if (hasAnimations) {
+        return this.createRemotionImport();
+      }
       return undefined;
     } else if (
       importSource.includes('@emotion/styled') ||
@@ -81,6 +104,29 @@ export class ASTTransformer {
     return node;
   }
 
+  private createRemotionImport(): ts.ImportDeclaration {
+    return ts.factory.createImportDeclaration(
+      undefined,
+      ts.factory.createImportClause(
+        false,
+        undefined,
+        ts.factory.createNamedImports([
+          ts.factory.createImportSpecifier(
+            false,
+            undefined,
+            ts.factory.createIdentifier('useCurrentFrame')
+          ),
+          ts.factory.createImportSpecifier(
+            false,
+            undefined,
+            ts.factory.createIdentifier('interpolate')
+          ),
+        ])
+      ),
+      ts.factory.createStringLiteral('remotion')
+    );
+  }
+
   private transformJSXElement(
     node: ts.JsxElement | ts.JsxSelfClosingElement,
     context: ts.TransformationContext
@@ -88,7 +134,7 @@ export class ASTTransformer {
     const tagName = this.getTagName(node);
     const animation = this.animations.find((a) => a.target === tagName);
 
-    if (!animation) {
+    if (!animation || this.animations.length === 0) {
       return ts.visitEachChild(
         node,
         (child) => {
@@ -112,6 +158,11 @@ export class ASTTransformer {
         newAttributes
       );
     } else {
+      const newClosingElement = ts.factory.updateJsxClosingElement(
+        node.closingElement,
+        ts.factory.createIdentifier(newTagName)
+      );
+
       return ts.factory.updateJsxElement(
         node,
         ts.factory.updateJsxOpeningElement(
@@ -121,7 +172,7 @@ export class ASTTransformer {
           newAttributes
         ),
         node.children,
-        node.closingElement
+        newClosingElement
       );
     }
   }
@@ -198,6 +249,54 @@ export class ASTTransformer {
       );
     }
 
+    if (ts.isArrowFunction(node)) {
+      let newBody: ts.Expression | ts.Block;
+
+      if (ts.isBlock(node.body)) {
+        // Transform block body
+        const transformedStatements = node.body.statements.map((stmt) => {
+          const visitor: ts.Visitor = (child) => {
+            if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) {
+              return this.transformJSXElement(child, context);
+            }
+            return ts.visitEachChild(child, visitor, context);
+          };
+          return ts.visitNode(stmt, visitor) as ts.Statement;
+        });
+
+        newBody = ts.factory.createBlock([
+          useCurrentFrameHook,
+          ...interpolations,
+          ...transformedStatements,
+        ]);
+      } else {
+        // Transform expression body (JSX)
+        const visitor: ts.Visitor = (child) => {
+          if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) {
+            return this.transformJSXElement(child, context);
+          }
+          return ts.visitEachChild(child, visitor, context);
+        };
+        const transformedJSX = ts.visitNode(node.body, visitor);
+
+        newBody = ts.factory.createBlock([
+          useCurrentFrameHook,
+          ...interpolations,
+          ts.factory.createReturnStatement(transformedJSX as ts.Expression),
+        ]);
+      }
+
+      return ts.factory.updateArrowFunction(
+        node,
+        node.modifiers,
+        node.typeParameters,
+        node.parameters,
+        node.type,
+        node.equalsGreaterThanToken,
+        newBody
+      );
+    }
+
     return node;
   }
 
@@ -230,6 +329,7 @@ export class ASTTransformer {
         const attrName = attr.name.getText();
 
         if (attrName === 'animate' || attrName === 'transition' || attrName === 'initial') {
+          // Skip these animation props
           continue;
         }
 
@@ -242,6 +342,19 @@ export class ASTTransformer {
           newAttributes.push(attr);
         }
       }
+    }
+
+    // Add animated properties as attributes for non-CSS animations
+    if (animation.library !== 'css') {
+      animation.properties.forEach((prop) => {
+        if (['opacity', 'x', 'y', 'scale', 'rotate'].includes(prop.name)) {
+          const animatedAttr = ts.factory.createJsxAttribute(
+            ts.factory.createIdentifier(prop.name),
+            ts.factory.createJsxExpression(undefined, ts.factory.createIdentifier(prop.name))
+          );
+          newAttributes.push(animatedAttr);
+        }
+      });
     }
 
     return ts.factory.createJsxAttributes(newAttributes);
@@ -263,57 +376,71 @@ export class ASTTransformer {
     const newProperties: ts.PropertyAssignment[] = [];
     const addedProperties = new Set<string>();
 
-    animation.properties.forEach((prop) => {
-      const propName = ts.factory.createIdentifier(prop.name);
-      let propValue: ts.Expression;
-
-      if (prop.name === 'opacity') {
-        propValue = ts.factory.createIdentifier('opacity');
-        addedProperties.add('opacity');
-      } else if (prop.name === 'x') {
-        const transformExpr = ts.factory.createTemplateExpression(
-          ts.factory.createTemplateHead('translateX('),
-          [
-            ts.factory.createTemplateSpan(
-              ts.factory.createIdentifier('x'),
-              ts.factory.createTemplateTail('px)')
-            ),
-          ]
-        );
-        newProperties.push(ts.factory.createPropertyAssignment('transform', transformExpr));
-        addedProperties.add('transform');
-      } else if (prop.name === 'y') {
-        const transformExpr = ts.factory.createTemplateExpression(
-          ts.factory.createTemplateHead('translateY('),
-          [
-            ts.factory.createTemplateSpan(
-              ts.factory.createIdentifier('y'),
-              ts.factory.createTemplateTail('px)')
-            ),
-          ]
-        );
-        newProperties.push(ts.factory.createPropertyAssignment('transform', transformExpr));
-        addedProperties.add('transform');
-      } else if (prop.name === 'scale' || prop.name === 'rotate' || prop.name === 'rotation') {
-        const transformExpr = ts.factory.createTemplateExpression(
-          ts.factory.createTemplateHead(prop.name === 'scale' ? 'scale(' : 'rotate('),
-          [
-            ts.factory.createTemplateSpan(
-              ts.factory.createIdentifier(prop.name),
-              ts.factory.createTemplateTail(prop.name === 'scale' ? ')' : 'deg)')
-            ),
-          ]
-        );
-        newProperties.push(ts.factory.createPropertyAssignment('transform', transformExpr));
-        addedProperties.add('transform');
+    // Handle CSS animations by removing animation properties
+    if (animation.library === 'css') {
+      for (const prop of styleExpr.properties) {
+        if (ts.isPropertyAssignment(prop)) {
+          const name = prop.name.getText();
+          // Skip animation properties for CSS animations
+          if (!name.includes('animation') && !name.includes('transition')) {
+            newProperties.push(prop);
+          }
+        }
       }
-    });
+    } else {
+      // Handle other animation libraries
+      animation.properties.forEach((prop) => {
+        const propName = ts.factory.createIdentifier(prop.name);
+        let propValue: ts.Expression;
 
-    for (const prop of styleExpr.properties) {
-      if (ts.isPropertyAssignment(prop)) {
-        const name = prop.name.getText();
-        if (!addedProperties.has(name)) {
-          newProperties.push(prop);
+        if (prop.name === 'opacity') {
+          propValue = ts.factory.createIdentifier('opacity');
+          addedProperties.add('opacity');
+        } else if (prop.name === 'x') {
+          const transformExpr = ts.factory.createTemplateExpression(
+            ts.factory.createTemplateHead('translateX('),
+            [
+              ts.factory.createTemplateSpan(
+                ts.factory.createIdentifier('x'),
+                ts.factory.createTemplateTail('px)')
+              ),
+            ]
+          );
+          newProperties.push(ts.factory.createPropertyAssignment('transform', transformExpr));
+          addedProperties.add('transform');
+        } else if (prop.name === 'y') {
+          const transformExpr = ts.factory.createTemplateExpression(
+            ts.factory.createTemplateHead('translateY('),
+            [
+              ts.factory.createTemplateSpan(
+                ts.factory.createIdentifier('y'),
+                ts.factory.createTemplateTail('px)')
+              ),
+            ]
+          );
+          newProperties.push(ts.factory.createPropertyAssignment('transform', transformExpr));
+          addedProperties.add('transform');
+        } else if (prop.name === 'scale' || prop.name === 'rotate' || prop.name === 'rotation') {
+          const transformExpr = ts.factory.createTemplateExpression(
+            ts.factory.createTemplateHead(prop.name === 'scale' ? 'scale(' : 'rotate('),
+            [
+              ts.factory.createTemplateSpan(
+                ts.factory.createIdentifier(prop.name),
+                ts.factory.createTemplateTail(prop.name === 'scale' ? ')' : 'deg)')
+              ),
+            ]
+          );
+          newProperties.push(ts.factory.createPropertyAssignment('transform', transformExpr));
+          addedProperties.add('transform');
+        }
+      });
+
+      for (const prop of styleExpr.properties) {
+        if (ts.isPropertyAssignment(prop)) {
+          const name = prop.name.getText();
+          if (!addedProperties.has(name)) {
+            newProperties.push(prop);
+          }
         }
       }
     }

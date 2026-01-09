@@ -7,9 +7,7 @@ export interface ParticleSystemOptions {
   color: string;
 }
 
-export const createParticleSystem = (
-  options: ParticleSystemOptions
-): THREE.Points => {
+export const createParticleSystem = (options: ParticleSystemOptions): THREE.Points => {
   const { count, position, size, color } = options;
 
   const geometry = new THREE.BufferGeometry();
@@ -47,10 +45,7 @@ export const createParticleSystem = (
   return new THREE.Points(geometry, material);
 };
 
-export const updateParticles = (
-  particles: THREE.Points,
-  frame: number
-): void => {
+export const updateParticles = (particles: THREE.Points, frame: number): void => {
   const positions = particles.geometry.attributes.position.array as Float32Array;
   const velocities = particles.geometry.userData.velocities as Float32Array;
 
@@ -73,9 +68,7 @@ export interface SphereParticleOptions {
   size: number;
 }
 
-export const createSphereParticles = (
-  options: SphereParticleOptions
-): THREE.Points => {
+export const createSphereParticles = (options: SphereParticleOptions): THREE.Points => {
   const { count, radius, color, size } = options;
 
   const geometry = new THREE.BufferGeometry();

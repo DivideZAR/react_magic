@@ -6,15 +6,16 @@ const easeIn = (t: number): number => t * t;
 
 const easeOut = (t: number): number => t * (2 - t);
 
-const easeInOut = (t: number): number => t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+const easeInOut = (t: number): number => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t);
 
 const circIn = (t: number): number => -(Math.sqrt(1 - t * t) - 1);
 
 const circOut = (t: number): number => Math.sqrt(1 - (t - 1) * (t - 1));
 
-const circInOut = (t: number): number => t < 0.5
-  ? -0.5 * (Math.sqrt(1 - 4 * t * t) - 1)
-  : 0.5 * (Math.sqrt(1 - Math.pow(-2 * t + 2, 2)) + 1);
+const circInOut = (t: number): number =>
+  t < 0.5
+    ? -0.5 * (Math.sqrt(1 - 4 * t * t) - 1)
+    : 0.5 * (Math.sqrt(1 - Math.pow(-2 * t + 2, 2)) + 1);
 
 const backIn = (t: number): number => {
   const c1 = 1.70158;
@@ -37,8 +38,8 @@ const backInOut = (t: number): number => {
 };
 
 const CSS_TO_REMOTION: Record<string, (t: number) => number> = {
-  'linear': linear,
-  'ease': easeInOut,
+  linear: linear,
+  ease: easeInOut,
   'ease-in': easeIn,
   'ease-out': easeOut,
   'ease-in-out': easeInOut,
@@ -48,21 +49,21 @@ const CSS_TO_REMOTION: Record<string, (t: number) => number> = {
 };
 
 const FRAMER_MOTION_TO_REMOTION: Record<string, (t: number) => number> = {
-  'linear': linear,
-  'easeIn': easeIn,
-  'easeOut': easeOut,
-  'easeInOut': easeInOut,
-  'circIn': circIn,
-  'circOut': circOut,
-  'circInOut': circInOut,
-  'backIn': backIn,
-  'backOut': backOut,
-  'backInOut': backInOut,
-  'anticipate': backIn,
+  linear: linear,
+  easeIn: easeIn,
+  easeOut: easeOut,
+  easeInOut: easeInOut,
+  circIn: circIn,
+  circOut: circOut,
+  circInOut: circInOut,
+  backIn: backIn,
+  backOut: backOut,
+  backInOut: backInOut,
+  anticipate: backIn,
 };
 
 const GSAP_TO_REMOTION: Record<string, (t: number) => number> = {
-  'none': linear,
+  none: linear,
   'power1.in': easeIn,
   'power1.out': easeOut,
   'power1.inOut': easeInOut,
@@ -87,20 +88,16 @@ const GSAP_TO_REMOTION: Record<string, (t: number) => number> = {
 };
 
 const REACT_SPRING_TO_REMOTION: Record<string, (t: number) => number> = {
-  'linear': linear,
-  'easeIn': easeIn,
-  'easeOut': easeOut,
-  'easeInOut': easeInOut,
+  linear: linear,
+  easeIn: easeIn,
+  easeOut: easeOut,
+  easeInOut: easeInOut,
 };
 
 export class EasingMapper {
   static mapCSS(cssEasing: string): (t: number) => number {
     const normalized = cssEasing.toLowerCase().replace(/\s+/g, '-');
-    return (
-      CSS_TO_REMOTION[normalized] ||
-      CSS_TO_REMOTION[cssEasing] ||
-      easeInOut
-    );
+    return CSS_TO_REMOTION[normalized] || CSS_TO_REMOTION[cssEasing] || easeInOut;
   }
 
   static mapFramerMotion(motionEasing: string): (t: number) => number {
@@ -115,10 +112,7 @@ export class EasingMapper {
     return REACT_SPRING_TO_REMOTION[springEasing] || easeInOut;
   }
 
-  static map(
-    easing: string,
-    library: string
-  ): (t: number) => number {
+  static map(easing: string, library: string): (t: number) => number {
     switch (library) {
       case 'css':
         return this.mapCSS(easing);
@@ -135,29 +129,26 @@ export class EasingMapper {
 
   static getEasingFunctionName(easing: EasingFunction | string): string {
     const easingMap: Record<string, string> = {
-      'linear': 'linear',
-      'ease': 'easeInOut',
+      linear: 'linear',
+      ease: 'easeInOut',
       'ease-in': 'easeIn',
       'ease-out': 'easeOut',
       'ease-in-out': 'easeInOut',
-      'easeIn': 'easeIn',
-      'easeOut': 'easeOut',
-      'easeInOut': 'easeInOut',
-      'circIn': 'circIn',
-      'circOut': 'circOut',
-      'circInOut': 'circInOut',
-      'backIn': 'backIn',
-      'backOut': 'backOut',
-      'backInOut': 'backInOut',
+      easeIn: 'easeIn',
+      easeOut: 'easeOut',
+      easeInOut: 'easeInOut',
+      circIn: 'circIn',
+      circOut: 'circOut',
+      circInOut: 'circInOut',
+      backIn: 'backIn',
+      backOut: 'backOut',
+      backInOut: 'backInOut',
     };
 
     return easingMap[easing as string] || 'easeInOut';
   }
 
-  static generateEasingCode(
-    easing: string,
-    library: string
-  ): string {
+  static generateEasingCode(easing: string, library: string): string {
     const easingFn = this.getEasingFunctionName(easing);
     return `{ easing: ${easingFn} }`;
   }

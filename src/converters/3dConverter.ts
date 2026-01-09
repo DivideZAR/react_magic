@@ -34,7 +34,9 @@ export const render3DAnimation = async (
     const composition = compositions.find((c) => c.id === compositionName);
 
     if (!composition) {
-      throw new Error(`Composition "${compositionName}" not found. Available compositions: ${compositions.map((c) => c.id).join(', ')}`);
+      throw new Error(
+        `Composition "${compositionName}" not found. Available compositions: ${compositions.map((c) => c.id).join(', ')}`
+      );
     }
 
     const renderOptions = {
@@ -74,7 +76,9 @@ export const render3DAnimation = async (
 
     return outputPath;
   } catch (error) {
-    throw new Error(`Failed to render 3D animation: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(
+      `Failed to render 3D animation: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
   }
 };
 
@@ -112,13 +116,55 @@ export const validate3DComposition = async (compositionName: string): Promise<bo
 
 export const get3DAnimationConfig = (compositionName: string): AnimationConfig | null => {
   const configs: Record<string, AnimationConfig> = {
-    RotatingCube3D: { name: 'RotatingCube3D', width: 1920, height: 1080, fps: 30, durationInFrames: 180 },
-    FloatingSphere3D: { name: 'FloatingSphere3D', width: 1920, height: 1080, fps: 30, durationInFrames: 150 },
-    TextAnimation3D: { name: 'TextAnimation3D', width: 1920, height: 1080, fps: 30, durationInFrames: 120 },
-    ModelLoader3D: { name: 'ModelLoader3D', width: 1920, height: 1080, fps: 30, durationInFrames: 180 },
-    ParticleEffect3D: { name: 'ParticleEffect3D', width: 1920, height: 1080, fps: 30, durationInFrames: 180 },
-    CameraAnimation3D: { name: 'CameraAnimation3D', width: 1920, height: 1080, fps: 30, durationInFrames: 120 },
-    MaterialAnimation3D: { name: 'MaterialAnimation3D', width: 1920, height: 1080, fps: 30, durationInFrames: 150 },
+    RotatingCube3D: {
+      name: 'RotatingCube3D',
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      durationInFrames: 180,
+    },
+    FloatingSphere3D: {
+      name: 'FloatingSphere3D',
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      durationInFrames: 150,
+    },
+    TextAnimation3D: {
+      name: 'TextAnimation3D',
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      durationInFrames: 120,
+    },
+    ModelLoader3D: {
+      name: 'ModelLoader3D',
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      durationInFrames: 180,
+    },
+    ParticleEffect3D: {
+      name: 'ParticleEffect3D',
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      durationInFrames: 180,
+    },
+    CameraAnimation3D: {
+      name: 'CameraAnimation3D',
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      durationInFrames: 120,
+    },
+    MaterialAnimation3D: {
+      name: 'MaterialAnimation3D',
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      durationInFrames: 150,
+    },
   };
 
   return configs[compositionName] || null;

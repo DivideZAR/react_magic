@@ -257,9 +257,7 @@ describe('ASTTransformer', () => {
 
       const result = transformCode(code, animations, 30);
 
-      expect(result.changes).toContainEqual(
-        expect.stringContaining('Removed gsap import')
-      );
+      expect(result.changes).toContainEqual(expect.stringContaining('Removed gsap import'));
     });
   });
 

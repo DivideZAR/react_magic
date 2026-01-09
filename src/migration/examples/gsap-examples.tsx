@@ -77,16 +77,15 @@ export const GSAPTimelineExample: React.FC = () => {
       x: 100,
       duration: 1,
       ease: 'power1.inOut',
-    })
-      .to(
-        box2Ref.current,
-        {
-          y: 50,
-          duration: 1,
-          ease: 'power1.inOut',
-        },
-        '-=0.5'
-      );
+    }).to(
+      box2Ref.current,
+      {
+        y: 50,
+        duration: 1,
+        ease: 'power1.inOut',
+      },
+      '-=0.5'
+    );
   }, []);
 
   return (

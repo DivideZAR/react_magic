@@ -1,8 +1,4 @@
-import type {
-  ParsedAnimation,
-  AnimationType,
-  TransformationResult,
-} from './types';
+import type { ParsedAnimation, AnimationType, TransformationResult } from './types';
 import { EasingMapper } from './easing';
 
 export class AnimationConverter {
@@ -49,17 +45,10 @@ export class AnimationConverter {
     const warnings: string[] = [];
     let code = '';
 
-    const frameCount = Math.floor(
-      (animation.config.duration / 1000) * this.fps
-    );
-    const delayFrames = Math.floor(
-      ((animation.config.delay || 0) / 1000) * this.fps
-    );
+    const frameCount = Math.floor((animation.config.duration / 1000) * this.fps);
+    const delayFrames = Math.floor(((animation.config.delay || 0) / 1000) * this.fps);
 
-    const easing = EasingMapper.map(
-      animation.config.easing as string,
-      animation.library
-    );
+    const easing = EasingMapper.map(animation.config.easing as string, animation.library);
     const easingCode = EasingMapper.generateEasingCode(
       animation.config.easing as string,
       animation.library
@@ -67,86 +56,43 @@ export class AnimationConverter {
 
     switch (animation.type) {
       case 'fade':
-        code = this.convertFadeAnimation(
-          animation,
-          frameCount,
-          delayFrames,
-          easingCode
-        );
-        changes.push(
-          `Converted fade animation for ${animation.target} to Remotion interpolate()`
-        );
+        code = this.convertFadeAnimation(animation, frameCount, delayFrames, easingCode);
+        changes.push(`Converted fade animation for ${animation.target} to Remotion interpolate()`);
         break;
 
       case 'slide':
-        code = this.convertSlideAnimation(
-          animation,
-          frameCount,
-          delayFrames,
-          easingCode
-        );
-        changes.push(
-          `Converted slide animation for ${animation.target} to Remotion interpolate()`
-        );
+        code = this.convertSlideAnimation(animation, frameCount, delayFrames, easingCode);
+        changes.push(`Converted slide animation for ${animation.target} to Remotion interpolate()`);
         break;
 
       case 'scale':
-        code = this.convertScaleAnimation(
-          animation,
-          frameCount,
-          delayFrames,
-          easingCode
-        );
-        changes.push(
-          `Converted scale animation for ${animation.target} to Remotion interpolate()`
-        );
+        code = this.convertScaleAnimation(animation, frameCount, delayFrames, easingCode);
+        changes.push(`Converted scale animation for ${animation.target} to Remotion interpolate()`);
         break;
 
       case 'rotate':
-        code = this.convertRotateAnimation(
-          animation,
-          frameCount,
-          delayFrames,
-          easingCode
-        );
+        code = this.convertRotateAnimation(animation, frameCount, delayFrames, easingCode);
         changes.push(
           `Converted rotate animation for ${animation.target} to Remotion interpolate()`
         );
         break;
 
       case 'keyframe':
-        code = this.convertKeyframeAnimation(
-          animation,
-          frameCount,
-          delayFrames
-        );
+        code = this.convertKeyframeAnimation(animation, frameCount, delayFrames);
         changes.push(
           `Converted keyframe animation for ${animation.target} to Remotion interpolate()`
         );
-        warnings.push(
-          `Keyframe animation converted. Verify the interpolation points.`
-        );
+        warnings.push(`Keyframe animation converted. Verify the interpolation points.`);
         break;
 
       case 'custom':
-        code = this.convertCustomAnimation(
-          animation,
-          frameCount,
-          delayFrames,
-          easingCode
-        );
-        changes.push(
-          `Converted custom animation for ${animation.target} to Remotion`
-        );
-        warnings.push(
-          `Custom animation converted. Manual review recommended.`
-        );
+        code = this.convertCustomAnimation(animation, frameCount, delayFrames, easingCode);
+        changes.push(`Converted custom animation for ${animation.target} to Remotion`);
+        warnings.push(`Custom animation converted. Manual review recommended.`);
         break;
 
       default:
-        warnings.push(
-          `Unsupported animation type: ${animation.type} for ${animation.target}`
-        );
+        warnings.push(`Unsupported animation type: ${animation.type} for ${animation.target}`);
     }
 
     return { code, changes, warnings };
@@ -297,27 +243,21 @@ const value = interpolate(frame, [${inputRange.join(', ')}], [${outputRange.join
     const imports = new Set<string>();
     imports.add("import { useCurrentFrame } from 'remotion'");
 
-    const hasInterpolate = animations.some(
-      (a) => !['slide', 'scale', 'rotate'].includes(a.type)
-    );
+    const hasInterpolate = animations.some((a) => !['slide', 'scale', 'rotate'].includes(a.type));
     if (hasInterpolate) {
       imports.add("import { interpolate } from 'remotion'");
     }
 
     const easings = new Set<string>();
     animations.forEach((animation) => {
-      const easingName = EasingMapper.getEasingFunctionName(
-        animation.config.easing as string
-      );
+      const easingName = EasingMapper.getEasingFunctionName(animation.config.easing as string);
       if (easingName !== 'linear') {
         easings.add(easingName);
       }
     });
 
     if (easings.size > 0) {
-      imports.add(
-        `import { ${Array.from(easings).join(', ')} } from 'remotion'`
-      );
+      imports.add(`import { ${Array.from(easings).join(', ')} } from 'remotion'`);
     }
 
     return Array.from(imports).join('\n') + '\n';
@@ -343,10 +283,7 @@ export const ${componentName}: React.FC = () => {
 `;
   }
 
-  private replaceAnimationsInJSX(
-    originalCode: string,
-    animations: ParsedAnimation[]
-  ): string {
+  private replaceAnimationsInJSX(originalCode: string, animations: ParsedAnimation[]): string {
     let code = originalCode;
 
     animations.forEach((animation) => {
@@ -369,10 +306,7 @@ export const ${componentName}: React.FC = () => {
     return code;
   }
 
-  private replaceFramerMotion(
-    code: string,
-    animation: ParsedAnimation
-  ): string {
+  private replaceFramerMotion(code: string, animation: ParsedAnimation): string {
     const motionRegex = /<motion\.(\w+)([\s\S]*?)>/g;
     return code.replace(motionRegex, (_match, tagName, rest) => {
       const styles: string[] = [];
@@ -405,10 +339,7 @@ export const ${componentName}: React.FC = () => {
     return code.replace(/gsap\.(to|from)\([^)]+\);?/g, '');
   }
 
-  private replaceReactSpringAnimations(
-    code: string,
-    animation: ParsedAnimation
-  ): string {
+  private replaceReactSpringAnimations(code: string, animation: ParsedAnimation): string {
     const animatedRegex = /<animated\.(\w+)([\s\S]*?)>/g;
     return code.replace(animatedRegex, (_match, tagName, rest) => {
       const styles: string[] = [];

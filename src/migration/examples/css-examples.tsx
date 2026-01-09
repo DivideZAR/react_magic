@@ -55,8 +55,8 @@ export const CSSKeyframesExample: React.FC = () => {
         fontSize: 24,
       }}
     >
-      This component references CSS @keyframes animations.
-      Note: The tool detects these but requires manual conversion.
+      This component references CSS @keyframes animations. Note: The tool detects these but requires
+      manual conversion.
     </div>
   );
 };

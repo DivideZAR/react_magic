@@ -1,6 +1,14 @@
 export type AnimationLibrary = 'css' | 'framer-motion' | 'gsap' | 'react-spring' | 'none';
 
-export type AnimationType = 'fade' | 'slide' | 'scale' | 'rotate' | 'translate' | 'custom' | 'keyframe' | 'transition';
+export type AnimationType =
+  | 'fade'
+  | 'slide'
+  | 'scale'
+  | 'rotate'
+  | 'translate'
+  | 'custom'
+  | 'keyframe'
+  | 'transition';
 
 export type EasingFunction =
   | 'linear'

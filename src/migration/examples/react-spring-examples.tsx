@@ -6,11 +6,7 @@ import React from 'react';
 export const SpringFadeIn: React.FC = () => {
   const props = { opacity: 1 };
 
-  return (
-    <div style={props}>
-      This is a React Spring fade-in animation
-    </div>
-  );
+  return <div style={props}>This is a React Spring fade-in animation</div>;
 };
 
 export const SpringSlideIn: React.FC = () => {
@@ -55,9 +51,5 @@ export const SpringMultipleProps: React.FC = () => {
 export const SpringWithDelay: React.FC = () => {
   const props = { opacity: 1 };
 
-  return (
-    <div style={props}>
-      This is a React Spring animation with delay
-    </div>
-  );
+  return <div style={props}>This is a React Spring animation with delay</div>;
 };

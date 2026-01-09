@@ -78,11 +78,7 @@ export const zoomCamera = (
   const progress = Math.min(frame / durationInFrames, 1);
   const currentDistance = startDistance + (endDistance - startDistance) * progress;
 
-  const position: [number, number, number] = [
-    target[0],
-    target[1],
-    target[2] + currentDistance,
-  ];
+  const position: [number, number, number] = [target[0], target[1], target[2] + currentDistance];
 
   return { position, lookAt: target };
 };

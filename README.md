@@ -68,16 +68,16 @@ npx remotion render HelloWorld2D out/video.mp4
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start Remotion Studio |
-| `npm run build` | Build the project |
-| `npm run convert` | Convert animation to MP4 |
-| `npm run typecheck` | Run TypeScript type checking |
-| `npm run format` | Format code with Prettier |
-| `npm test` | Run all tests |
-| `npm run test:watch` | Run tests in watch mode |
-| `npm run test:coverage` | Run tests with coverage |
+| Command                 | Description                  |
+| ----------------------- | ---------------------------- |
+| `npm run dev`           | Start Remotion Studio        |
+| `npm run build`         | Build the project            |
+| `npm run convert`       | Convert animation to MP4     |
+| `npm run typecheck`     | Run TypeScript type checking |
+| `npm run format`        | Format code with Prettier    |
+| `npm test`              | Run all tests                |
+| `npm run test:watch`    | Run tests in watch mode      |
+| `npm run test:coverage` | Run tests with coverage      |
 
 ## Documentation
 

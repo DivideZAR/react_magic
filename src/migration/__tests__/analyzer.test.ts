@@ -232,7 +232,7 @@ describe('AnimationAnalyzer', () => {
       expect(result.hasAnimations).toBe(true);
       expect(result.animations[0].library).toBe('react-spring');
     });
-    it.skip('should detect animated.div with useSpring (requires additional development)', () => {
+    it('should detect animated.div with useSpring (requires additional development)', () => {
       const code = `
         import { useSpring, animated } from '@react-spring/web';
 

@@ -42,9 +42,7 @@ export const My3DAnimation: React.FC = () => {
 
   return (
     <div style={{ width: '100%', height: '100%', backgroundColor: '#1a1a2e' }}>
-      <ThreeCanvas>
-        {/* 3D scene content */}
-      </ThreeCanvas>
+      <ThreeCanvas>{/* 3D scene content */}</ThreeCanvas>
     </div>
   );
 };
@@ -157,9 +155,7 @@ if (error) {
 
 const scale = getSpringScale({ damping: 10, stiffness: 100, mass: 0.5 });
 
-return (
-  <primitive object={model} scale={scale} />
-);
+return <primitive object={model} scale={scale} />;
 ```
 
 ### animateTransform Utility
@@ -171,9 +167,9 @@ const transform = animateTransform({
   frame,
   durationInFrames,
   fps,
-  startPosition: [0, 0, 0],    // [x, y, z]
+  startPosition: [0, 0, 0], // [x, y, z]
   endPosition: [5, 2, -3],
-  startRotation: [0, 0, 0],     // [x, y, z] in radians
+  startRotation: [0, 0, 0], // [x, y, z] in radians
   endRotation: [Math.PI, Math.PI / 2, 0],
   startScale: 1,
   endScale: 2,
@@ -369,26 +365,25 @@ return (
 ### 1. ALWAYS use ThreeCanvas, not Canvas
 
 ❌ **Incorrect:**
+
 ```tsx
 import { Canvas } from '@react-three/fiber';
 
-<Canvas>
-  {/* 3D content */}
-</Canvas>
+<Canvas>{/* 3D content */}</Canvas>;
 ```
 
 ✅ **Correct:**
+
 ```tsx
 import { ThreeCanvas } from '@remotion/three';
 
-<ThreeCanvas>
-  {/* 3D content */}
-</ThreeCanvas>
+<ThreeCanvas>{/* 3D content */}</ThreeCanvas>;
 ```
 
 ### 2. ALWAYS use useCurrentFrame() for animations
 
 ❌ **Incorrect:**
+
 ```tsx
 import { useFrame } from '@react-three/fiber';
 
@@ -398,6 +393,7 @@ useFrame((state) => {
 ```
 
 ✅ **Correct:**
+
 ```tsx
 import { useCurrentFrame } from 'remotion';
 
@@ -424,7 +420,7 @@ import { Thumbnail } from '@remotion/three';
   compositionHeight={1080}
   frameToDisplay={60}
   noSuspense
-/>
+/>;
 ```
 
 ### 5. Use TypeScript
@@ -456,6 +452,7 @@ const meshRef = useRef<THREE.Mesh>(null);
 **Cause:** Heavy computations in the render loop or too many lights/polygons.
 
 **Solution:**
+
 - Optimize 3D models (reduce polygon count)
 - Reduce the number of lights
 - Pre-calculate values outside the render loop
@@ -466,6 +463,7 @@ const meshRef = useRef<THREE.Mesh>(null);
 **Cause:** Incorrect path or unsupported format.
 
 **Solution:**
+
 - Ensure models are in `.gltf` or `.glb` format
 - Use correct relative paths
 - Check browser console for specific errors
@@ -476,6 +474,7 @@ const meshRef = useRef<THREE.Mesh>(null);
 **Cause:** Not setting material properties correctly.
 
 **Solution:**
+
 ```tsx
 const mat = meshRef.current.material as THREE.MeshStandardMaterial;
 mat.color.set(material.color);
@@ -628,17 +627,13 @@ npx remotion render ModelLoader3D output.mp4
 ```typescript
 import { render3DAnimation } from './src/converters/3dConverter';
 
-await render3DAnimation(
-  'ModelLoader3D',
-  './output/model-animation.mp4',
-  {
-    name: 'ModelLoader3D',
-    width: 1920,
-    height: 1080,
-    fps: 30,
-    durationInFrames: 180,
-  }
-);
+await render3DAnimation('ModelLoader3D', './output/model-animation.mp4', {
+  name: 'ModelLoader3D',
+  width: 1920,
+  height: 1080,
+  fps: 30,
+  durationInFrames: 180,
+});
 ```
 
 ### Listing Available 3D Animations
@@ -738,7 +733,7 @@ import { EffectComposer, Bloom, DepthOfField } from '@react-three/postprocessing
     <DepthOfField focusDistance={0} focalLength={0.02} bokehScale={2} height={480} />
   </EffectComposer>
   {/* Your 3D scene */}
-</ThreeCanvas>
+</ThreeCanvas>;
 ```
 
 ---
@@ -750,12 +745,14 @@ import { EffectComposer, Bloom, DepthOfField } from '@react-three/postprocessing
 If you encounter build errors with `@remotion/three`:
 
 1. Clear node_modules and reinstall:
+
    ```bash
    rm -rf node_modules package-lock.json
    npm install
    ```
 
 2. Ensure TypeScript version is compatible:
+
    ```bash
    npm install --save-dev typescript@latest
    ```

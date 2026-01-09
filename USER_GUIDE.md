@@ -445,7 +445,7 @@ Test animations using the `<Thumbnail />` component:
 ```tsx
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
-import { Thumbnail } from '@remotion/thumbnail';
+import { Thumbnail } from '@remotion/player';
 import { MyAnimation2D } from './MyAnimation2D';
 
 describe('MyAnimation2D', () => {

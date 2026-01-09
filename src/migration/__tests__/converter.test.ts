@@ -342,7 +342,7 @@ describe('AnimationConverter', () => {
         originalCode
       );
 
-      expect(wrapper).toContain("export const MyAnimation: React.FC = () => {");
+      expect(wrapper).toContain('export const MyAnimation: React.FC = () => {');
       expect(wrapper).toContain("import { useCurrentFrame } from 'remotion'");
       expect(wrapper).toContain('useCurrentFrame()');
       expect(wrapper).toContain('interpolate');

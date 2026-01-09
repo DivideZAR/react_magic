@@ -16,14 +16,14 @@
     "allowSyntheticDefaultImports": true,
     "moduleDetection": "force"
   },
-   "include": ["src/**/*"],
-   "exclude": [
-     "node_modules",
-     "dist",
-     "build",
-     "src/migration/examples",
-     "src/migration/__tests__",
-     "src/migration/transformer.ts",
-     "src/migration/analyzer.ts"
-   ]
- }
+  "include": ["src/**/*"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build",
+    "src/migration/examples",
+    "src/migration/__tests__",
+    "src/migration/transformer.ts",
+    "src/migration/analyzer.ts"
+  ]
+}

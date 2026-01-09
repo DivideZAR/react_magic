@@ -1,14 +1,13 @@
 import { useCurrentFrame, useVideoConfig, interpolate, spring } from 'remotion';
-import type {
-  TransformAnimationOptions,
-  MaterialAnimationOptions,
-} from '../utils/3d';
+import type { TransformAnimationOptions, MaterialAnimationOptions } from '../utils/3d';
 
 export const use3DAnimation = () => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
-  const animateTransform = (options: Omit<TransformAnimationOptions, 'frame' | 'durationInFrames' | 'fps'>) => {
+  const animateTransform = (
+    options: Omit<TransformAnimationOptions, 'frame' | 'durationInFrames' | 'fps'>
+  ) => {
     const fullOptions: TransformAnimationOptions = {
       ...options,
       frame,
@@ -18,7 +17,9 @@ export const use3DAnimation = () => {
     return fullOptions;
   };
 
-  const animateMaterial = (options: Omit<MaterialAnimationOptions, 'frame' | 'durationInFrames'>) => {
+  const animateMaterial = (
+    options: Omit<MaterialAnimationOptions, 'frame' | 'durationInFrames'>
+  ) => {
     const fullOptions: MaterialAnimationOptions = {
       ...options,
       frame,

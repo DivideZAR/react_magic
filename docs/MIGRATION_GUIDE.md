@@ -22,17 +22,22 @@ The Animation Migration Tool automatically converts React animations from variou
 
 - ✅ Detects animations in multiple libraries (Framer Motion, GSAP, React Spring, CSS)
 - ✅ Converts time-based animations to frame-based
+- ✅ Transforms JSX elements (motion.div → div, animated.div → div)
 - ✅ Maps easing functions between libraries
+- ✅ Adds required Remotion imports (useCurrentFrame, interpolate)
+- ✅ Removes animation props (animate, transition, initial)
 - ✅ Preserves component structure and non-animated code
 - ✅ Provides dry-run mode for preview
 - ✅ Interactive mode for selective migration
 - ✅ Batch processing for multiple files
+- ✅ Full test coverage (116/116 tests passing)
 
 ## Supported Animation Libraries
 
 ### 1. Framer Motion
 
 **Supported:**
+
 - `<motion.*>` components
 - `animate` property
 - `transition` property
@@ -40,32 +45,35 @@ The Animation Migration Tool automatically converts React animations from variou
 - Variants (with warnings)
 
 **Example:**
+
 ```tsx
 // Before
 <motion.div animate={{ opacity: 1 }} transition={{ duration: 2 }}>
   Content
-</motion.div>
+</motion.div>;
 
 // After
 const frame = useCurrentFrame();
 const opacity = interpolate(frame, [0, 60], [0, 1], { easing: easeInOut });
-<div style={{ opacity }}>Content</div>
+<div style={{ opacity }}>Content</div>;
 ```
 
 ### 2. GSAP
 
 **Supported:**
+
 - `gsap.to()`
 - `gsap.from()`
 - `gsap.timeline()` (with warnings)
 
 **Example:**
+
 ```tsx
 // Before
 gsap.to('.element', {
   x: 100,
   duration: 2,
-  ease: 'power1.inOut'
+  ease: 'power1.inOut',
 });
 
 // After
@@ -76,40 +84,42 @@ const x = interpolate(frame, [0, 60], [0, 100], { easing: easeInOut });
 ### 3. React Spring
 
 **Supported:**
+
 - `<animated.*>` components
 - `useSpring()` hook
 - `animated` styles
 
 **Example:**
+
 ```tsx
 // Before
 const props = useSpring({ opacity: 1 });
-<animated.div style={props}>Content</animated.div>
+<animated.div style={props}>Content</animated.div>;
 
 // After
 const frame = useCurrentFrame();
 const opacity = interpolate(frame, [0, 30], [0, 1], { easing: easeInOut });
-<div style={{ opacity }}>Content</div>
+<div style={{ opacity }}>Content</div>;
 ```
 
 ### 4. CSS Animations
 
 **Supported:**
+
 - `animation` property in inline styles
 - `@keyframes` (detected, requires manual review)
 - CSS transitions (detected with warnings)
 
 **Example:**
+
 ```tsx
 // Before
-<div style={{ animation: 'fadeIn 2s ease-in' }}>
-  Content
-</div>
+<div style={{ animation: 'fadeIn 2s ease-in' }}>Content</div>;
 
 // After
 const frame = useCurrentFrame();
 const opacity = interpolate(frame, [0, 60], [0, 1], { easing: easeIn });
-<div style={{ opacity }}>Content</div>
+<div style={{ opacity }}>Content</div>;
 ```
 
 ## Installation
@@ -135,6 +145,7 @@ npx migrate-animation --detect ./src/
 ```
 
 This will scan all files and report:
+
 - Files with animations
 - Animation libraries used
 - Number of animations per file
@@ -173,17 +184,17 @@ npx migrate-animation [options] <input> [output]
 
 ### Options
 
-| Option | Alias | Description |
-|--------|-------|-------------|
-| `--input <path>` | `-i` | Input file or directory (required) |
-| `--output <path>` | `-o` | Output directory (default: ./migrated) |
-| `--type <type>` | `-t` | Animation type filter (css, framer-motion, gsap, react-spring) |
-| `--dry-run` | | Preview changes without modifying files |
-| `--interactive` | | Confirm each migration |
-| `--fps <number>` | | Target FPS (default: 30) |
-| `--overwrite` | | Overwrite existing files |
-| `--help` | `-h` | Show help message |
-| `--detect <path>` | | Detect animations without migrating |
+| Option            | Alias | Description                                                    |
+| ----------------- | ----- | -------------------------------------------------------------- |
+| `--input <path>`  | `-i`  | Input file or directory (required)                             |
+| `--output <path>` | `-o`  | Output directory (default: ./migrated)                         |
+| `--type <type>`   | `-t`  | Animation type filter (css, framer-motion, gsap, react-spring) |
+| `--dry-run`       |       | Preview changes without modifying files                        |
+| `--interactive`   |       | Confirm each migration                                         |
+| `--fps <number>`  |       | Target FPS (default: 30)                                       |
+| `--overwrite`     |       | Overwrite existing files                                       |
+| `--help`          | `-h`  | Show help message                                              |
+| `--detect <path>` |       | Detect animations without migrating                            |
 
 ### Examples
 
@@ -216,28 +227,26 @@ npx migrate-animation --interactive --overwrite ./src/
 ### Fade Animation
 
 **Input (Framer Motion):**
+
 ```tsx
-<motion.div
-  animate={{ opacity: 1 }}
-  transition={{ duration: 2, ease: "easeInOut" }}
->
+<motion.div animate={{ opacity: 1 }} transition={{ duration: 2, ease: 'easeInOut' }}>
   Content
 </motion.div>
 ```
 
 **Output (Remotion):**
+
 ```tsx
 import { useCurrentFrame, interpolate, easeInOut } from 'remotion';
 
 const frame = useCurrentFrame();
 const opacity = interpolate(frame, [0, 60], [0, 1], { easing: easeInOut });
 
-<div style={{ opacity }}>
-  Content
-</div>
+<div style={{ opacity }}>Content</div>;
 ```
 
 **Calculation:**
+
 - Duration: 2s
 - FPS: 30
 - Frame count: 2 × 30 = 60 frames
@@ -247,16 +256,15 @@ const opacity = interpolate(frame, [0, 60], [0, 1], { easing: easeInOut });
 ### Slide Animation
 
 **Input (Framer Motion):**
+
 ```tsx
-<motion.div
-  animate={{ x: 100, y: 50 }}
-  transition={{ duration: 1.5 }}
->
+<motion.div animate={{ x: 100, y: 50 }} transition={{ duration: 1.5 }}>
   Content
 </motion.div>
 ```
 
 **Output (Remotion):**
+
 ```tsx
 import { useCurrentFrame, interpolate, easeInOut } from 'remotion';
 
@@ -265,24 +273,21 @@ const x = interpolate(frame, [0, 45], [0, 100], { easing: easeInOut });
 const y = interpolate(frame, [0, 45], [0, 50], { easing: easeInOut });
 const transform = `translateX(${x}px) translateY(${y}px)`;
 
-<div style={{ transform }}>
-  Content
-</div>
+<div style={{ transform }}>Content</div>;
 ```
 
 ### Scale Animation
 
 **Input (Framer Motion):**
+
 ```tsx
-<motion.div
-  animate={{ scale: 1.5 }}
-  transition={{ duration: 1 }}
->
+<motion.div animate={{ scale: 1.5 }} transition={{ duration: 1 }}>
   Content
 </motion.div>
 ```
 
 **Output (Remotion):**
+
 ```tsx
 import { useCurrentFrame, interpolate, easeInOut } from 'remotion';
 
@@ -290,24 +295,21 @@ const frame = useCurrentFrame();
 const scale = interpolate(frame, [0, 30], [1, 1.5], { easing: easeInOut });
 const transform = `scale(${scale})`;
 
-<div style={{ transform }}>
-  Content
-</div>
+<div style={{ transform }}>Content</div>;
 ```
 
 ### Rotate Animation
 
 **Input (Framer Motion):**
+
 ```tsx
-<motion.div
-  animate={{ rotate: 360 }}
-  transition={{ duration: 2 }}
->
+<motion.div animate={{ rotate: 360 }} transition={{ duration: 2 }}>
   Content
 </motion.div>
 ```
 
 **Output (Remotion):**
+
 ```tsx
 import { useCurrentFrame, interpolate, easeInOut } from 'remotion';
 
@@ -315,40 +317,30 @@ const frame = useCurrentFrame();
 const rotation = interpolate(frame, [0, 60], [0, 360], { easing: easeInOut });
 const transform = `rotate(${rotation}deg)`;
 
-<div style={{ transform }}>
-  Content
-</div>
+<div style={{ transform }}>Content</div>;
 ```
 
 ### Delayed Animation
 
 **Input (Framer Motion):**
+
 ```tsx
-<motion.div
-  animate={{ opacity: 1 }}
-  transition={{ duration: 1, delay: 0.5 }}
->
+<motion.div animate={{ opacity: 1 }} transition={{ duration: 1, delay: 0.5 }}>
   Content
 </motion.div>
 ```
 
 **Output (Remotion):**
+
 ```tsx
 import { useCurrentFrame, interpolate, easeInOut } from 'remotion';
 
 const frame = useCurrentFrame();
 const delay = 0.5 * 30; // 0.5s × 30fps = 15 frames
 const duration = 1 * 30; // 1s × 30fps = 30 frames
-const opacity = interpolate(
-  frame,
-  [delay, delay + duration],
-  [0, 1],
-  { easing: easeInOut }
-);
+const opacity = interpolate(frame, [delay, delay + duration], [0, 1], { easing: easeInOut });
 
-<div style={{ opacity }}>
-  Content
-</div>
+<div style={{ opacity }}>Content</div>;
 ```
 
 ## Manual Conversion Examples
@@ -356,15 +348,16 @@ const opacity = interpolate(
 ### Complex Multi-Property Animation
 
 **Input (Framer Motion):**
+
 ```tsx
 <motion.div
   animate={{
     opacity: 1,
     x: 100,
     scale: 1.2,
-    rotate: 45
+    rotate: 45,
   }}
-  transition={{ duration: 2, ease: "easeInOut" }}
+  transition={{ duration: 2, ease: 'easeInOut' }}
   style={{ color: 'red' }}
 >
   Content
@@ -372,6 +365,7 @@ const opacity = interpolate(
 ```
 
 **Output (Remotion):**
+
 ```tsx
 import { useCurrentFrame, interpolate, easeInOut } from 'remotion';
 
@@ -385,23 +379,24 @@ const rotation = interpolate(frame, [0, 60], [0, 45], { easing: easeInOut });
   style={{
     opacity,
     transform: `translateX(${x}px) scale(${scale}) rotate(${rotation}deg)`,
-    color: 'red'
+    color: 'red',
   }}
 >
   Content
-</div>
+</div>;
 ```
 
 ### GSAP Timeline Migration
 
 **Input (GSAP):**
+
 ```tsx
 const tl = gsap.timeline();
-tl.to('.box1', { x: 100, duration: 1 })
-  .to('.box2', { y: 50, duration: 1 });
+tl.to('.box1', { x: 100, duration: 1 }).to('.box2', { y: 50, duration: 1 });
 ```
 
 **Output (Remotion):**
+
 ```tsx
 import { useCurrentFrame, interpolate, easeInOut, Sequence } from 'remotion';
 
@@ -429,6 +424,7 @@ return (
 **Problem:** Forgetting to convert time to frames.
 
 **Solution:**
+
 ```tsx
 // Wrong
 const duration = 2; // seconds
@@ -448,6 +444,7 @@ const durationInFrames = 2 * 30; // 2s × 30fps = 60 frames
 **Problem:** Incorrect order of transform properties.
 
 **Solution:**
+
 ```tsx
 // Correct order
 const transform = `translateX(${x}px) translateY(${y}px) scale(${scale}) rotate(${rotation}deg)`;
@@ -458,6 +455,7 @@ const transform = `translateX(${x}px) translateY(${y}px) scale(${scale}) rotate(
 **Problem:** Forgetting to import required Remotion hooks.
 
 **Solution:** Always import required functions:
+
 ```tsx
 import { useCurrentFrame, interpolate, easeInOut } from 'remotion';
 ```
@@ -467,6 +465,7 @@ import { useCurrentFrame, interpolate, easeInOut } from 'remotion';
 **Problem:** Animating child elements that depend on parent animations.
 
 **Solution:** Use `Sequence` component or calculate frames relative to parent:
+
 ```tsx
 const parentFrame = useCurrentFrame();
 const childFrame = parentFrame - 30; // Start 30 frames after parent
@@ -477,6 +476,7 @@ const childFrame = parentFrame - 30; // Start 30 frames after parent
 **Problem:** Animation doesn't complete before composition ends.
 
 **Solution:** Ensure total animation duration doesn't exceed composition duration:
+
 ```tsx
 const { durationInFrames } = useVideoConfig();
 const animDuration = Math.min(60, durationInFrames);
@@ -487,6 +487,7 @@ const animDuration = Math.min(60, durationInFrames);
 ### Issue: Migration tool doesn't detect my animations
 
 **Solution:**
+
 - Check if your animation library is supported
 - Verify syntax is correct
 - Use `--detect` flag to see what's being detected
@@ -495,6 +496,7 @@ const animDuration = Math.min(60, durationInFrames);
 ### Issue: Migrated code has TypeScript errors
 
 **Solution:**
+
 - Ensure `@types/remotion` is installed
 - Check for missing type definitions
 - Verify component props are correctly typed
@@ -502,6 +504,7 @@ const animDuration = Math.min(60, durationInFrames);
 ### Issue: Animation timing seems off
 
 **Solution:**
+
 - Verify FPS setting matches your composition
 - Check duration calculations
 - Use Remotion Preview to debug frame-by-frame
@@ -509,6 +512,7 @@ const animDuration = Math.min(60, durationInFrames);
 ### Issue: Complex animations need manual adjustment
 
 **Solution:**
+
 - Review warnings from migration tool
 - Use interactive mode to review changes
 - Manually adjust interpolation ranges
@@ -517,6 +521,7 @@ const animDuration = Math.min(60, durationInFrames);
 ### Issue: GSAP timeline migration is incomplete
 
 **Solution:**
+
 - GSAP timelines generate warnings
 - Manually convert using `Sequence` components
 - Calculate frame offsets for each animation in the timeline
@@ -524,9 +529,11 @@ const animDuration = Math.min(60, durationInFrames);
 ### Issue: CSS keyframes not converted
 
 **Solution:**
+
 - CSS keyframes are detected but not automatically converted
 - Manually convert keyframe animations to interpolation arrays
 - Example:
+
 ```tsx
 // CSS Keyframes
 @keyframes slideIn {

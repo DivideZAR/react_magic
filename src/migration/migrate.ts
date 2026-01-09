@@ -350,8 +350,7 @@ async function runDetection(inputPath: string) {
 
   for (const result of results) {
     for (const animation of result.animations) {
-      libraryCounts[animation.library] =
-        (libraryCounts[animation.library] || 0) + 1;
+      libraryCounts[animation.library] = (libraryCounts[animation.library] || 0) + 1;
     }
 
     console.log(`File: ${result.file}`);

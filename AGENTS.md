@@ -33,7 +33,8 @@ This is a Remotion-based automated workflow for converting React animations (bot
 - `npm test` - Run all tests
 - `npm run test:watch` - Run tests in watch mode
 - `npm run test:coverage` - Run tests with coverage report
-- `npm run test:unit <path/to/test>` - Run a specific test file
+- `npm test -- path/to/test.test.tsx` - Run a specific test file
+- `npx vitest run path/to/test.test.tsx` - Alternative single test command
 
 ### Remotion Specific Commands
 
@@ -88,6 +89,8 @@ import type { AnimationConfig } from './types';
 - Use single quotes for strings
 - Trailing commas for multi-line objects/arrays
 - Semicolons at end of statements
+- Avoid @ts-ignore comments unless absolutely necessary
+- Use proper Three.js JSX types from @types/three
 
 ### Error Handling
 
@@ -181,6 +184,12 @@ export const My3DAnimation: React.FC = () => {
 
 ```bash
 npm test -- path/to/test.test.tsx
+```
+
+or
+
+```bash
+npx vitest run path/to/test.test.tsx
 ```
 
 ## Performance Considerations

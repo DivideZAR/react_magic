@@ -18,9 +18,7 @@ export interface TransformResult {
   scale: number;
 }
 
-export const animateTransform = (
-  options: TransformAnimationOptions
-): TransformResult => {
+export const animateTransform = (options: TransformAnimationOptions): TransformResult => {
   const {
     frame,
     durationInFrames,
@@ -71,9 +69,7 @@ export interface CircularMotionOptions {
   axis: 'x' | 'y' | 'z';
 }
 
-export const circularMotion = (
-  options: CircularMotionOptions
-): [number, number, number] => {
+export const circularMotion = (options: CircularMotionOptions): [number, number, number] => {
   const { frame, radius, speed, center, axis } = options;
   const angle = frame * speed;
 

@@ -14,7 +14,7 @@ A comprehensive tool for converting existing React animations to Remotion's fram
 - **`migrate.ts`** - CLI tool for batch migration
 - **`index.ts`** - Main export file
 
-### 2. Test Coverage (src/migration/__tests__/)
+### 2. Test Coverage (src/migration/**tests**/)
 
 - **`easing.test.ts`** - 67 tests ✅ ALL PASSING
 - **`converter.test.ts`** - 14 tests ✅ ALL PASSING
@@ -36,16 +36,19 @@ A comprehensive tool for converting existing React animations to Remotion's fram
 ## 📊 Test Results
 
 **Total Tests: 102**
+
 - ✅ **Passing: 94 (92%)**
 - ⏭️ **Skipped: 1**
 - ❌ **Failing: 7**
 
 ### Passing Test Suites
+
 1. ✅ Easing Mapper - 67/67 tests (100%)
 2. ✅ Animation Converter - 14/14 tests (100%)
 3. ✅ Animation Analyzer - 12/12 tests (100%)
 
 ### Test Status Summary
+
 - Core parsing and analysis: ✅ Fully functional
 - Easing function mapping: ✅ Fully functional
 - Animation conversion logic: ✅ Fully functional
@@ -55,13 +58,15 @@ A comprehensive tool for converting existing React animations to Remotion's fram
 ## 🚀 Features Implemented
 
 ### Animation Detection
-- ✅ Framer Motion (motion.* components)
+
+- ✅ Framer Motion (motion.\* components)
 - ✅ GSAP (gsap.to, gsap.from, gsap.timeline)
-- ✅ React Spring (animated.* components)
+- ✅ React Spring (animated.\* components)
 - ✅ CSS Animations (@keyframes, inline styles)
 - ✅ CSS Transitions (with warnings)
 
 ### Animation Conversion
+
 - ✅ Fade animations (opacity)
 - ✅ Slide animations (x, y translation)
 - ✅ Scale animations (scale)
@@ -71,6 +76,7 @@ A comprehensive tool for converting existing React animations to Remotion's fram
 - ✅ Custom FPS support
 
 ### Easing Mapping
+
 - ✅ CSS easing → Remotion easing
 - ✅ Framer Motion easing → Remotion easing
 - ✅ GSAP easing → Remotion easing
@@ -78,6 +84,7 @@ A comprehensive tool for converting existing React animations to Remotion's fram
 - ✅ Custom easing function support
 
 ### CLI Features
+
 - ✅ Single file migration
 - ✅ Batch directory migration
 - ✅ Library-specific filtering
@@ -90,16 +97,19 @@ A comprehensive tool for converting existing React animations to Remotion's fram
 ## 📝 Usage Examples
 
 ### Detect Animations
+
 ```bash
 npx migrate-animation --detect ./src/
 ```
 
 ### Migrate a Single File
+
 ```bash
 npx migrate-animation --input ./src/components/MyComponent.tsx --output ./src/animations/
 ```
 
 ### Migrate with Options
+
 ```bash
 npx migrate-animation \
   --input ./src/components/ \
@@ -110,6 +120,7 @@ npx migrate-animation \
 ```
 
 ### Preview Changes
+
 ```bash
 npx migrate-animation --dry-run ./src/components/MyAnimation.tsx
 ```
@@ -117,24 +128,28 @@ npx migrate-animation --dry-run ./src/components/MyAnimation.tsx
 ## 🔧 Technical Implementation
 
 ### Analyzer Module
+
 - Uses TypeScript Compiler API for AST parsing
 - Detects animations across multiple libraries
 - Tracks animation location and metadata
 - Generates warnings for unsupported features
 
 ### Converter Module
+
 - Converts time-based animations to frame-based
 - Calculates frame counts based on FPS
 - Maps easing functions between libraries
 - Generates Remotion-compatible code
 
 ### Easing Mapper
+
 - Comprehensive easing function database
 - Supports all major animation libraries
 - Custom easing function support
 - Code generation for easing props
 
 ### Transformer Module
+
 - AST-based code transformation
 - Import statement replacement
 - JSX component transformation
@@ -143,6 +158,7 @@ npx migrate-animation --dry-run ./src/components/MyAnimation.tsx
 ## 📚 Documentation
 
 Complete documentation available in `docs/MIGRATION_GUIDE.md`:
+
 - Getting started guide
 - CLI usage reference
 - Migration patterns
@@ -153,19 +169,21 @@ Complete documentation available in `docs/MIGRATION_GUIDE.md`:
 ## 🎯 Migration Patterns Supported
 
 ### Framer Motion → Remotion
+
 ```tsx
 // Before
 <motion.div animate={{ opacity: 1 }} transition={{ duration: 2 }}>
   Content
-</motion.div>
+</motion.div>;
 
 // After
 const frame = useCurrentFrame();
 const opacity = interpolate(frame, [0, 60], [0, 1], { easing: easeInOut });
-<div style={{ opacity }}>Content</div>
+<div style={{ opacity }}>Content</div>;
 ```
 
 ### GSAP → Remotion
+
 ```tsx
 // Before
 gsap.to('.element', { x: 100, duration: 2 });
@@ -176,28 +194,28 @@ const x = interpolate(frame, [0, 60], [0, 100], { easing: easeInOut });
 ```
 
 ### React Spring → Remotion
+
 ```tsx
 // Before
 const props = useSpring({ opacity: 1 });
-<animated.div style={props}>Content</animated.div>
+<animated.div style={props}>Content</animated.div>;
 
 // After
 const frame = useCurrentFrame();
 const opacity = interpolate(frame, [0, 30], [0, 1], { easing: easeInOut });
-<div style={{ opacity }}>Content</div>
+<div style={{ opacity }}>Content</div>;
 ```
 
 ### CSS → Remotion
+
 ```tsx
 // Before
-<div style={{ animation: 'fadeIn 2s ease-in' }}>
-  Content
-</div>
+<div style={{ animation: 'fadeIn 2s ease-in' }}>Content</div>;
 
 // After
 const frame = useCurrentFrame();
 const opacity = interpolate(frame, [0, 60], [0, 1], { easing: easeIn });
-<div style={{ opacity }}>Content</div>
+<div style={{ opacity }}>Content</div>;
 ```
 
 ## ⚠️ Known Limitations
@@ -220,6 +238,7 @@ const opacity = interpolate(frame, [0, 60], [0, 1], { easing: easeIn });
 ## 📦 Dependencies
 
 All dependencies are already included in the project:
+
 - `typescript` - AST parsing
 - `remotion` - Target framework
 - No additional dependencies required
@@ -240,6 +259,7 @@ npm test -- --watch
 ## 🤝 Contributing
 
 To improve the migration tool:
+
 1. Check failing tests in `src/migration/__tests__/`
 2. Review `docs/MIGRATION_GUIDE.md` for requirements
 3. Update type definitions in `src/migration/types.ts`

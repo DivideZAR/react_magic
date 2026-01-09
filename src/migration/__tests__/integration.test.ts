@@ -34,17 +34,13 @@ describe('Migration Integration Tests', () => {
       expect(analysisResult.hasAnimations).toBe(true);
 
       const converter = new AnimationConverter(30);
-      const transformResult = transformCode(
-        originalCode,
-        analysisResult.animations,
-        30
-      );
+      const transformResult = transformCode(originalCode, analysisResult.animations, 30);
 
       expect(transformResult.transformedCode).toContain('useCurrentFrame()');
       expect(transformResult.transformedCode).toContain('interpolate');
       expect(transformResult.transformedCode).not.toContain('<motion.div');
       expect(transformResult.transformedCode).toContain('<div');
-      expect(transformResult.transformedCode).not.toContain("import { motion }");
+      expect(transformResult.transformedCode).not.toContain('import { motion }');
     });
   });
 
@@ -242,11 +238,7 @@ describe('Migration Integration Tests', () => {
       `;
 
       const analysisResult = new AnimationAnalyzer('test.tsx', originalCode).analyze();
-      const transformResult = transformCode(
-        originalCode,
-        analysisResult.animations,
-        30
-      );
+      const transformResult = transformCode(originalCode, analysisResult.animations, 30);
 
       const expectedPatterns = [
         'useCurrentFrame()',
