@@ -1,10 +1,10 @@
 // Model Previewer Utilities
 export { ModelPreviewer } from './ModelPreviewer';
-export { 
-  importModelForRemotion, 
-  validateModels, 
+export {
+  importModelForRemotion,
+  validateModels,
   getModelsSummary,
   ModelImportOptions,
-  ModelImportResult
+  ModelImportResult,
 } from './ModelImportUtils';
 export type { ModelInfo, ModelPreviewOptions } from './ModelPreviewer';

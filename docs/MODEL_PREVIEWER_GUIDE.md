@@ -14,6 +14,7 @@ The Model Previewer is a standalone CLI tool that allows users to preview 3D ass
 ## Supported Formats
 
 The Model Previewer supports the following 3D model formats:
+
 - `.gltf` - GL Transmission Format
 - `.glb` - GL Binary Format
 - `.obj` - Wavefront Object
@@ -31,6 +32,7 @@ npm run model-previewer info /path/to/model.gltf
 ```
 
 To get information in JSON format:
+
 ```bash
 npm run model-previewer info /path/to/model.gltf -- --format json
 ```
@@ -42,6 +44,7 @@ npm run model-previewer preview /path/to/model.gltf
 ```
 
 With custom options:
+
 ```bash
 npm run model-previewer preview /path/to/model.gltf -- \
   --output ./previews/model_preview.png \
@@ -62,6 +65,7 @@ npm run model-previewer batch-preview ./models/
 ```
 
 With custom options:
+
 ```bash
 npm run model-previewer batch-preview ./models/ -- \
   --output-dir ./model-previews/ \
@@ -100,7 +104,7 @@ const result = await importModelForRemotion({
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0 },
   generatePreview: true,
-  previewPath: './previews/model.png'
+  previewPath: './previews/model.png',
 });
 
 if (result.success) {
@@ -118,14 +122,10 @@ if (result.success) {
 ```typescript
 import { validateModels } from '../utils/model-previewer';
 
-const modelPaths = [
-  './model1.gltf',
-  './model2.glb',
-  './model3.obj'
-];
+const modelPaths = ['./model1.gltf', './model2.glb', './model3.obj'];
 
 const results = await validateModels(modelPaths);
-results.forEach(result => {
+results.forEach((result) => {
   console.log(`${result.path}: ${result.valid ? 'Valid' : 'Invalid'}`);
 });
 ```
@@ -135,41 +135,53 @@ results.forEach(result => {
 ### ModelPreviewer Class
 
 #### analyzeModel(modelPath)
+
 Analyzes a 3D model file and extracts metadata.
 
 **Parameters:**
+
 - `modelPath` (string): Path to the 3D model file
 
 **Returns:**
+
 - `Promise<ModelInfo>`: Information about the model
 
 #### generateThumbnail(modelPath, outputPath, options)
+
 Generates a thumbnail preview of the 3D model.
 
 **Parameters:**
+
 - `modelPath` (string): Path to the 3D model file
 - `outputPath` (string): Path to save the thumbnail
 - `options` (Partial<ModelPreviewOptions>): Thumbnail generation options
 
 **Returns:**
+
 - `Promise<string>`: Path to the generated thumbnail
 
 #### validateModel(modelPath)
+
 Validates a model file without generating a preview.
 
 **Parameters:**
+
 - `modelPath` (string): Path to the 3D model file
 
 **Returns:**
+
 - `Promise<boolean>`: Whether the model is valid
 
 #### getSupportedFormats()
+
 Gets a list of supported model formats.
 
 **Returns:**
+
 - `string[]`: List of supported formats
 
 #### dispose()
+
 Disposes of resources to prevent memory leaks.
 
 ### Model Information

@@ -2,11 +2,11 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import '@testing-library/jest-dom';
-import { 
-  EffectComposerPipeline, 
+import {
+  EffectComposerPipeline,
   SceneEffectManager,
   getEffectPreset,
-  EffectPreset
+  EffectPreset,
 } from '../effects';
 
 // Mock the Three.js and postprocessing dependencies
@@ -53,7 +53,7 @@ describe('Effect Composer Pipeline', () => {
         <div>Test Content</div>
       </EffectComposerPipeline>
     );
-    
+
     expect(getByText('Test Content')).toBeInTheDocument();
   });
 
@@ -63,44 +63,38 @@ describe('Effect Composer Pipeline', () => {
         <div>Test Content</div>
       </EffectComposerPipeline>
     );
-    
+
     // Should render the children but not necessarily the effects since they're mocked
     expect(container.firstChild).toBeTruthy();
   });
 
   it('renders with bloom effect when enabled', () => {
     const { getByText } = render(
-      <EffectComposerPipeline
-        bloom={{ enabled: true, intensity: 1.0 }}
-      >
+      <EffectComposerPipeline bloom={{ enabled: true, intensity: 1.0 }}>
         <div>Test Content</div>
       </EffectComposerPipeline>
     );
-    
+
     expect(getByText('Test Content')).toBeInTheDocument();
   });
 
   it('renders with depth of field effect when enabled', () => {
     const { getByText } = render(
-      <EffectComposerPipeline
-        depthOfField={{ enabled: true, focusDistance: 0.5 }}
-      >
+      <EffectComposerPipeline depthOfField={{ enabled: true, focusDistance: 0.5 }}>
         <div>Test Content</div>
       </EffectComposerPipeline>
     );
-    
+
     expect(getByText('Test Content')).toBeInTheDocument();
   });
 
   it('renders with chromatic aberration effect when enabled', () => {
     const { getByText } = render(
-      <EffectComposerPipeline
-        chromaticAberration={{ enabled: true, aberrationOffset: 0.01 }}
-      >
+      <EffectComposerPipeline chromaticAberration={{ enabled: true, aberrationOffset: 0.01 }}>
         <div>Test Content</div>
       </EffectComposerPipeline>
     );
-    
+
     expect(getByText('Test Content')).toBeInTheDocument();
   });
 
@@ -111,7 +105,7 @@ describe('Effect Composer Pipeline', () => {
           <div>Test Content</div>
         </SceneEffectManager>
       );
-      
+
       expect(getByText('Test Content')).toBeInTheDocument();
     });
 
@@ -121,13 +115,13 @@ describe('Effect Composer Pipeline', () => {
           customEffects={{
             bloom: { enabled: true, intensity: 1.0 },
             depthOfField: { enabled: false },
-            chromaticAberration: { enabled: false }
+            chromaticAberration: { enabled: false },
           }}
         >
           <div>Test Content</div>
         </SceneEffectManager>
       );
-      
+
       expect(getByText('Test Content')).toBeInTheDocument();
     });
   });
@@ -157,11 +151,17 @@ describe('Effect Composer Pipeline', () => {
 
     it('returns all supported presets', () => {
       const presets: EffectPreset[] = [
-        'cinematic', 'dreamy', 'vintage', 'neon', 
-        'depth-focus', 'chromatic-pulse', 'subtle-bloom', 'dramatic'
+        'cinematic',
+        'dreamy',
+        'vintage',
+        'neon',
+        'depth-focus',
+        'chromatic-pulse',
+        'subtle-bloom',
+        'dramatic',
       ];
-      
-      presets.forEach(preset => {
+
+      presets.forEach((preset) => {
         const config = getEffectPreset(preset);
         expect(config).toBeDefined();
         expect(config.bloom).toBeDefined();

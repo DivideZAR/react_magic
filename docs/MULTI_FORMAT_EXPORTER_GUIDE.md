@@ -29,6 +29,7 @@ npm run exporter export-frame /path/to/scene.json -- --frame 30 --format glb
 ```
 
 With custom options:
+
 ```bash
 npm run exporter export-frame /path/to/scene.json -- \
   --frame 60 \
@@ -45,6 +46,7 @@ npm run exporter batch-export /path/to/scene.json
 ```
 
 With custom options:
+
 ```bash
 npm run exporter batch-export /path/to/scene.json -- \
   --start-frame 0 \
@@ -84,7 +86,7 @@ const result = await MultiFormatExporter.captureFrameFromScene(
   {
     format: 'glb',
     includeAnimations: true,
-    onlyVisible: false
+    onlyVisible: false,
   }
 );
 
@@ -106,17 +108,17 @@ const sceneProvider = async (frame: number) => {
   // In a real implementation, this would return the scene state for the specific frame
   const scene = new THREE.Scene(); // Scene at frame
   const camera = new THREE.PerspectiveCamera(); // Camera at frame
-  
+
   return { scene, camera };
 };
 
 const results = await MultiFormatExporter.batchExport(
   sceneProvider,
-  0,   // start frame
-  60,  // end frame
+  0, // start frame
+  60, // end frame
   {
     format: 'obj',
-    onlyVisible: true
+    onlyVisible: true,
   }
 );
 
@@ -130,11 +132,11 @@ import { useExportQueue } from '../utils/exporter';
 
 const ExportComponent = () => {
   const { queue, addToQueue } = useExportQueue();
-  
+
   const handleExport = () => {
     addToQueue(30, { format: 'glb', includeAnimations: true });
   };
-  
+
   return (
     <div>
       <button onClick={handleExport}>Export Frame 30</button>
@@ -147,6 +149,7 @@ const ExportComponent = () => {
 ## Configuration Options
 
 ### ExportOptions Interface
+
 - `format` (ExportFormat): Output format ('gltf', 'glb', 'obj')
 - `frame` (number): Specific frame to export (if applicable)
 - `includeAnimations` (boolean): Include animation data (GLTF/GLB only)
@@ -160,12 +163,14 @@ const ExportComponent = () => {
 ## Supported Formats
 
 ### GLTF/GLB
+
 - Full scene export with materials, textures, and animations
 - Binary (GLB) or text (GLTF) formats
 - Embedded or external resource management
 - Animation support
 
 ### OBJ
+
 - Geometry export with basic material support
 - Suitable for static scene captures
 - Compatible with most 3D software
@@ -185,9 +190,9 @@ const AnimatedScene = () => {
     triggerFrame: 60,
     onExportComplete: (result) => {
       console.log('Frame exported:', result);
-    }
+    },
   });
-  
+
   return (
     <Canvas>
       {/* Your 3D content */}

@@ -16,7 +16,9 @@ const printUsage = () => {
   console.log('');
   console.log('Examples:');
   console.log('  npm run performance-test -- --type 3d --composition ParticleEffect3D --frames 60');
-  console.log('  npm run performance-test -- --type 3d --composition RotatingCube3D --frames 30 --report reports/cube-performance.json');
+  console.log(
+    '  npm run performance-test -- --type 3d --composition RotatingCube3D --frames 30 --report reports/cube-performance.json'
+  );
 };
 
 const main = async () => {
@@ -31,12 +33,8 @@ const main = async () => {
   const composition = args.includes('--composition')
     ? args[args.indexOf('--composition') + 1]
     : undefined;
-  const frames = args.includes('--frames') 
-    ? parseInt(args[args.indexOf('--frames') + 1]) 
-    : 30;
-  const reportPath = args.includes('--report') 
-    ? args[args.indexOf('--report') + 1] 
-    : undefined;
+  const frames = args.includes('--frames') ? parseInt(args[args.indexOf('--frames') + 1]) : 30;
+  const reportPath = args.includes('--report') ? args[args.indexOf('--report') + 1] : undefined;
 
   if (!type || !composition) {
     console.error('Error: --type and --composition are required');
@@ -54,17 +52,19 @@ const main = async () => {
 
   try {
     // Initialize performance reporter
-    const reporter = new PerformanceReporter(`${type.toUpperCase()} Performance Test: ${composition}`);
-    
+    const reporter = new PerformanceReporter(
+      `${type.toUpperCase()} Performance Test: ${composition}`
+    );
+
     // Reset performance history before starting
     resetPerformanceHistory();
-    
+
     // Perform a quick render to trigger the performance monitoring
-    // Note: This is a simplified version - in a real scenario, we would need to 
+    // Note: This is a simplified version - in a real scenario, we would need to
     // run the actual rendering process and collect performance data
-    
+
     console.log('Running performance test...');
-    
+
     // Simulate the performance test by calling the render function
     // In a real scenario, we would need to integrate with the actual rendering pipeline
     // to collect frame-by-frame performance metrics
@@ -75,25 +75,25 @@ const main = async () => {
       // For 3D animations, we'll run the performance test
       console.log('Testing 3D animation performance...');
     }
-    
+
     // Wait a bit to simulate processing
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
     // Generate and print the report
     const report = reporter.generateReport();
     reporter.printReport();
-    
+
     // Optionally save the report to a file
     if (reportPath) {
       const fs = require('fs');
       const path = require('path');
-      
+
       // Create directory if it doesn't exist
       const dir = path.dirname(reportPath);
       if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
       }
-      
+
       fs.writeFileSync(reportPath, reporter.exportJson());
       console.log(`✓ Performance report saved to ${reportPath}`);
     }

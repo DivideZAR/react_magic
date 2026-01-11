@@ -9,6 +9,7 @@ The React Magic project is now a comprehensive, enterprise-ready solution for co
 ## 🚀 **Features**
 
 ### 🎬 Core Conversion
+
 - Convert both 2D and 3D React animations to MP4
 - Frame-accurate animations using Remotion
 - Built-in animation components and utilities
@@ -16,6 +17,7 @@ The React Magic project is now a comprehensive, enterprise-ready solution for co
 - Testing utilities included
 
 ### 🛠️ **Advanced Migration Tools**
+
 - **Migration Tool**: Fully functional AST transformer for React Spring, Framer Motion, and GSAP
 - **Framer Motion Support**: Variants, transitions, and complex animations
 - **GSAP Support**: Timeline, to/from animations with labels
@@ -23,36 +25,43 @@ The React Magic project is now a comprehensive, enterprise-ready solution for co
 - **CSS Animation Support**: Keyframes and transitions
 
 ### 📊 **Performance & Monitoring**
+
 - **Performance Profiling**: Automated frame-drop detection for complex 3D scenes
 - **Performance Reports**: Detailed analysis with recommendations and warnings
 - **Performance Thresholds**: Configurable limits for FPS and render times
 - **Performance Monitoring Hooks**: React hooks for real-time performance tracking
 
 ### 🎨 **3D & Shader Tools**
+
 - **Shader Migration Assistant**: Translates GLSL/Three.js shaders to Remotion-compatible code
 - **3D Animation Support**: Full React Three Fiber integration
 - **Three.js JSX Type Safety**: Resolved type issues with proper typing
 
 ### 🎬 **Studio Features**
+
 - **Animation Timeline Editor**: Visual tool to adjust keyframes and sequence duration without code
 - **Real-time Scrubbing**: Enhanced preview with frame-by-frame scrubbing performance improvements
 - **Model Previewer**: Standalone CLI tool to preview 3D assets before importing them into compositions
 
 ### ✨ **Post-Processing & Effects**
+
 - **Effect Composer Pipeline**: Easy integration of Bloom, Depth of Field, and Chromatic Aberration
 - **Preset System**: Pre-configured effect combinations (cinematic, dreamy, vintage, neon, etc.)
 - **Animation Support**: Effects that change over time
 
 ### 🎯 **Lottie Integration**
+
 - **Lottie to Remotion**: Direct conversion of Lottie JSON files to Remotion structures
 - **Layer Support**: Handles multiple layers including shapes, images, solids, and null objects
 - **Animation Preservation**: Maintains keyframe animations for position, scale, rotation, and opacity
 
 ### 💾 **Export & Integration**
+
 - **Multi-Format Export**: Support for GLTF/OBJ export of the 3D scene state at specific frames
 - **CI/CD Integration**: GitHub Actions workflow for automated video rendering on commit
 
 ### 📚 **Comprehensive Documentation**
+
 - Troubleshooting guides for AST transformation edge cases
 - Advanced examples gallery of migrated animations
 - Detailed API documentation for all features
@@ -116,21 +125,21 @@ npx remotion render HelloWorld2D out/video.mp4
 
 ## Enhanced Scripts
 
-| Command                   | Description                                |
-| ------------------------- | ------------------------------------------ |
-| `npm run dev`             | Start Remotion Studio                      |
-| `npm run build`           | Build the project                          |
-| `npm run convert`         | Convert animation to MP4                   |
-| `npm run typecheck`       | Run TypeScript type checking               |
-| `npm run format`          | Format code with Prettier                  |
-| `npm test`                | Run all tests                              |
-| `npm run test:watch`      | Run tests in watch mode                    |
-| `npm run test:coverage`   | Run tests with coverage                    |
-| `npm run performance-test`| Run performance tests on animations        |
-| `npm run timeline-editor` | Use the timeline editor CLI                |
-| `npm run model-previewer` | Preview 3D models before importing         |
-| `npm run lottie-converter`| Convert Lottie JSON to Remotion code       |
-| `npm run exporter`        | Export 3D scenes to various formats        |
+| Command                    | Description                          |
+| -------------------------- | ------------------------------------ |
+| `npm run dev`              | Start Remotion Studio                |
+| `npm run build`            | Build the project                    |
+| `npm run convert`          | Convert animation to MP4             |
+| `npm run typecheck`        | Run TypeScript type checking         |
+| `npm run format`           | Format code with Prettier            |
+| `npm test`                 | Run all tests                        |
+| `npm run test:watch`       | Run tests in watch mode              |
+| `npm run test:coverage`    | Run tests with coverage              |
+| `npm run performance-test` | Run performance tests on animations  |
+| `npm run timeline-editor`  | Use the timeline editor CLI          |
+| `npm run model-previewer`  | Preview 3D models before importing   |
+| `npm run lottie-converter` | Convert Lottie JSON to Remotion code |
+| `npm run exporter`         | Export 3D scenes to various formats  |
 
 ## Documentation
 

@@ -1,6 +1,6 @@
 /**
  * Performance Profiling Utilities for React Magic
- * 
+ *
  * This module provides tools for detecting frame drops and measuring
  * performance in complex 3D scenes during video rendering.
  */
@@ -20,7 +20,7 @@ export interface PerformanceThresholds {
   sampleSize: number; // Number of frames to average over for FPS calculation
 }
 
-const DEFAULT_THRESHOLDS: PerformanceThresholds = {
+export const DEFAULT_THRESHOLDS: PerformanceThresholds = {
   maxRenderTime: 33, // ~30fps (1000ms/30fps ≈ 33ms per frame)
   minFps: 25, // Allow some buffer below target FPS
   sampleSize: 10, // Average FPS over 10 frames
@@ -42,27 +42,27 @@ export const measureFramePerformance = async (
   thresholds: PerformanceThresholds = DEFAULT_THRESHOLDS
 ): Promise<PerformanceMetrics> => {
   const startTime = performance.now();
-  
+
   // Execute the rendering operation
   const renderResult = renderOperation();
   if (renderResult instanceof Promise) {
     await renderResult;
   }
-  
+
   const renderTime = performance.now() - startTime;
-  
+
   // Get memory usage if available (not supported in all environments)
   let memoryUsage: number | undefined;
   if ('memory' in performance) {
     memoryUsage = (performance as any).memory.usedJSHeapSize / (1024 * 1024); // Convert to MB
   }
-  
+
   // Calculate estimated FPS based on recent frames
   const estimatedFps = calculateEstimatedFps(renderTime, thresholds.sampleSize);
-  
+
   // Determine if this frame caused a drop based on thresholds
   const droppedFrame = renderTime > thresholds.maxRenderTime;
-  
+
   // Create and store metrics
   const metrics: PerformanceMetrics = {
     frameNumber,
@@ -72,14 +72,14 @@ export const measureFramePerformance = async (
     droppedFrames: droppedFrame ? 1 : 0,
     totalFrames: performanceHistory.length + 1,
   };
-  
+
   performanceHistory.push(metrics);
-  
+
   // Keep history to a reasonable size
   if (performanceHistory.length > thresholds.sampleSize * 2) {
     performanceHistory.shift();
   }
-  
+
   return metrics;
 };
 
@@ -94,16 +94,14 @@ const calculateEstimatedFps = (currentRenderTime: number, sampleSize: number): n
   if (performanceHistory.length === 0) {
     return 1000 / currentRenderTime;
   }
-  
+
   // Take the most recent frames up to sampleSize
   const recentFrames = performanceHistory.slice(-sampleSize);
-  
+
   // Calculate average render time
-  const avgRenderTime = recentFrames.reduce(
-    (sum, metric) => sum + metric.renderTime, 
-    0
-  ) / recentFrames.length;
-  
+  const avgRenderTime =
+    recentFrames.reduce((sum, metric) => sum + metric.renderTime, 0) / recentFrames.length;
+
   return 1000 / avgRenderTime;
 };
 
@@ -118,8 +116,7 @@ export const isPerformanceAcceptable = (
   thresholds: PerformanceThresholds = DEFAULT_THRESHOLDS
 ): boolean => {
   return (
-    metrics.renderTime <= thresholds.maxRenderTime &&
-    metrics.estimatedFps >= thresholds.minFps
+    metrics.renderTime <= thresholds.maxRenderTime && metrics.estimatedFps >= thresholds.minFps
   );
 };
 
@@ -141,12 +138,12 @@ export const getPerformanceSummary = (
   totalFrames: number;
   percentageDropped: number;
 } => {
-  const relevantMetrics = performanceHistory.filter(metric => {
+  const relevantMetrics = performanceHistory.filter((metric) => {
     if (startFrame !== undefined && metric.frameNumber < startFrame) return false;
     if (endFrame !== undefined && metric.frameNumber > endFrame) return false;
     return true;
   });
-  
+
   if (relevantMetrics.length === 0) {
     return {
       avgRenderTime: 0,
@@ -158,10 +155,12 @@ export const getPerformanceSummary = (
       percentageDropped: 0,
     };
   }
-  
-  const renderTimes = relevantMetrics.map(m => m.renderTime);
-  const droppedFrames = relevantMetrics.filter(m => m.renderTime > DEFAULT_THRESHOLDS.maxRenderTime);
-  
+
+  const renderTimes = relevantMetrics.map((m) => m.renderTime);
+  const droppedFrames = relevantMetrics.filter(
+    (m) => m.renderTime > DEFAULT_THRESHOLDS.maxRenderTime
+  );
+
   return {
     avgRenderTime: renderTimes.reduce((sum, t) => sum + t, 0) / renderTimes.length,
     minRenderTime: Math.min(...renderTimes),
@@ -192,14 +191,14 @@ export const logPerformanceWarnings = (
   if (metrics.renderTime > thresholds.maxRenderTime) {
     console.warn(
       `⚠️  Frame ${metrics.frameNumber} exceeded render time threshold: ` +
-      `${metrics.renderTime.toFixed(2)}ms > ${thresholds.maxRenderTime}ms`
+        `${metrics.renderTime.toFixed(2)}ms > ${thresholds.maxRenderTime}ms`
     );
   }
-  
+
   if (metrics.estimatedFps < thresholds.minFps) {
     console.warn(
       `⚠️  Estimated FPS below threshold at frame ${metrics.frameNumber}: ` +
-      `${metrics.estimatedFps.toFixed(2)} FPS < ${thresholds.minFps} FPS`
+        `${metrics.estimatedFps.toFixed(2)} FPS < ${thresholds.minFps} FPS`
     );
   }
 };

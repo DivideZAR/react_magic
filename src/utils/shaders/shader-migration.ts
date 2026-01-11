@@ -1,13 +1,13 @@
 /**
  * Shader Migration Assistant for React Magic
- * 
- * This module provides tools for translating GLSL/Three.js shaders 
+ *
+ * This module provides tools for translating GLSL/Three.js shaders
  * to Remotion-compatible shader implementations.
  */
 
 export interface ShaderMigrationOptions {
-  input: string;      // Input shader code (GLSL)
-  output: string;     // Output format (WGSL, GLSL for Remotion, etc.)
+  input: string; // Input shader code (GLSL)
+  output: string; // Output format (WGSL, GLSL for Remotion, etc.)
   target: 'remotion-three' | 'remotion-canvas' | 'custom';
   precision?: 'low' | 'medium' | 'high';
 }
@@ -67,7 +67,11 @@ export const analyzeShader = (shaderCode: string): ShaderAnalysisResult => {
   // Extract functions
   const functionRegex = /(\w+)\s+(\w+)\s*\([^)]*\)\s*\{/g;
   while ((match = functionRegex.exec(shaderCode)) !== null) {
-    if (!['void', 'float', 'vec2', 'vec3', 'vec4', 'int', 'bool', 'mat2', 'mat3', 'mat4'].includes(match[1])) {
+    if (
+      !['void', 'float', 'vec2', 'vec3', 'vec4', 'int', 'bool', 'mat2', 'mat3', 'mat4'].includes(
+        match[1]
+      )
+    ) {
       result.functions.push(match[2]);
     }
   }
@@ -81,26 +85,36 @@ export const analyzeShader = (shaderCode: string): ShaderAnalysisResult => {
   // Check for compatibility issues
   // Check for WebGL 1.0 vs 2.0 specific features
   if (shaderCode.includes('texture2D')) {
-    result.compatibilityIssues.push('texture2D is WebGL 1.0 - consider using texture for WebGL 2.0');
+    result.compatibilityIssues.push(
+      'texture2D is WebGL 1.0 - consider using texture for WebGL 2.0'
+    );
     result.suggestedFixes.push('Replace texture2D with texture for WebGL 2.0 compatibility');
   }
 
   if (shaderCode.includes('gl_FragColor')) {
-    result.compatibilityIssues.push('gl_FragColor is WebGL 1.0 - consider using out variables for WebGL 2.0');
+    result.compatibilityIssues.push(
+      'gl_FragColor is WebGL 1.0 - consider using out variables for WebGL 2.0'
+    );
     result.suggestedFixes.push('Replace gl_FragColor with output variables for WebGL 2.0');
   }
 
   // Check for precision qualifiers
   if (!shaderCode.includes('precision')) {
-    result.compatibilityIssues.push('No precision qualifiers specified - may cause issues on mobile');
+    result.compatibilityIssues.push(
+      'No precision qualifiers specified - may cause issues on mobile'
+    );
     result.suggestedFixes.push('Add precision qualifiers (e.g., precision mediump float;)');
   }
 
   // Check for unsupported functions
   const unsupportedFunctions = [
-    'textureCube', 'shadow2D', 'shadow2DProj', 'texelFetch', 'textureSize'
+    'textureCube',
+    'shadow2D',
+    'shadow2DProj',
+    'texelFetch',
+    'textureSize',
   ];
-  
+
   for (const func of unsupportedFunctions) {
     if (shaderCode.includes(func)) {
       result.compatibilityIssues.push(`${func} may not be supported in all contexts`);
@@ -118,36 +132,36 @@ export const analyzeShader = (shaderCode: string): ShaderAnalysisResult => {
  */
 export const migrateShader = (options: ShaderMigrationOptions): MigrationResult => {
   const { input, target, precision = 'medium' } = options;
-  
+
   try {
     // Analyze the shader first
     const analysis = analyzeShader(input);
-    
+
     let migratedCode = input;
     const warnings: string[] = [...analysis.compatibilityIssues];
-    
+
     // Apply transformations based on target
     switch (target) {
       case 'remotion-three':
         // For Remotion with Three.js, we need to adapt to Three.js shader material format
         migratedCode = adaptToThreeJSShader(migratedCode, precision);
         break;
-        
+
       case 'remotion-canvas':
         // For Remotion canvas, we may need to convert to 2D canvas operations
         migratedCode = convertToCanvasOperations(migratedCode);
         warnings.push('Canvas conversion is experimental and may not preserve all effects');
         break;
-        
+
       case 'custom':
         // For custom implementations, just provide analysis
         warnings.push('Custom target requires manual implementation');
         break;
     }
-    
+
     // Add any necessary headers or uniforms for Remotion
     migratedCode = addRemotionHeaders(migratedCode, target);
-    
+
     return {
       success: true,
       migratedCode,
@@ -180,23 +194,23 @@ const adaptToThreeJSShader = (shaderCode: string, precision: string): string => 
   if (!shaderCode.includes('precision')) {
     shaderCode = `precision ${precision}p float;\n${shaderCode}`;
   }
-  
+
   // For Three.js, we need to ensure proper shader structure
   // This is a simplified transformation - in practice, this would be more complex
   let result = shaderCode;
-  
+
   // Replace common WebGL 1.0 constructs with WebGL 2.0 equivalents if needed
   result = result.replace(/\btexture2D\b/g, 'texture');
-  
+
   // Add standard Three.js uniforms if not present
   if (!result.includes('time') && result.includes('time')) {
     result = `uniform float time;\n${result}`;
   }
-  
+
   if (!result.includes('resolution') && result.includes('resolution')) {
     result = `uniform vec2 resolution;\n${result}`;
   }
-  
+
   return result;
 };
 
@@ -226,12 +240,12 @@ const addRemotionHeaders = (shaderCode: string, target: string): string => {
     if (!shaderCode.includes('time')) {
       shaderCode = `uniform float time;\n${shaderCode}`;
     }
-    
+
     if (!shaderCode.includes('frame')) {
       shaderCode = `uniform float frame;\n${shaderCode}`;
     }
   }
-  
+
   return shaderCode;
 };
 
@@ -240,7 +254,7 @@ const addRemotionHeaders = (shaderCode: string, target: string): string => {
  */
 export class ShaderMigrationAssistant {
   private options: ShaderMigrationOptions;
-  
+
   constructor(options: Partial<ShaderMigrationOptions> = {}) {
     this.options = {
       output: 'remotion-three',
@@ -249,7 +263,7 @@ export class ShaderMigrationAssistant {
       ...options,
     } as ShaderMigrationOptions;
   }
-  
+
   /**
    * Migrates a shader file
    */
@@ -259,14 +273,14 @@ export class ShaderMigrationAssistant {
       input: shaderCode,
     });
   }
-  
+
   /**
    * Analyzes a shader file without migrating
    */
   async analyze(shaderCode: string): Promise<ShaderAnalysisResult> {
     return analyzeShader(shaderCode);
   }
-  
+
   /**
    * Sets new options for the migration assistant
    */

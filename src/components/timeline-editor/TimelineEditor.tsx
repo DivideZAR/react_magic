@@ -33,11 +33,11 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
   const [currentTime, setCurrentTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
-  
+
   // Use Remotion's current frame when available
   const remotionFrame = useCurrentFrame();
   const { fps: remotionFps } = useVideoConfig();
-  
+
   // Sync with Remotion's frame when in preview
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -48,7 +48,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
 
   const handleAddKeyframe = (trackId: string) => {
     if (!onTracksChange) return;
-    
+
     const newKeyframe: Keyframe = {
       id: `kf_${Date.now()}`,
       time: currentTime,
@@ -56,7 +56,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
       label: `Keyframe at ${Math.round(currentTime / fps)}s`,
     };
 
-    const updatedTracks = tracks.map(track => 
+    const updatedTracks = tracks.map((track) =>
       track.id === trackId
         ? { ...track, keyframes: [...track.keyframes, newKeyframe].sort((a, b) => a.time - b.time) }
         : track
@@ -67,10 +67,10 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
 
   const handleDeleteKeyframe = (trackId: string, keyframeId: string) => {
     if (!onTracksChange) return;
-    
-    const updatedTracks = tracks.map(track => 
+
+    const updatedTracks = tracks.map((track) =>
       track.id === trackId
-        ? { ...track, keyframes: track.keyframes.filter(kf => kf.id !== keyframeId) }
+        ? { ...track, keyframes: track.keyframes.filter((kf) => kf.id !== keyframeId) }
         : track
     );
 
@@ -102,15 +102,14 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
   return (
     <div className="timeline-editor" style={{ fontFamily: 'Arial, sans-serif' }}>
       <div className="timeline-controls">
-        <button onClick={handlePlayPause}>
-          {isPlaying ? '⏸ Pause' : '▶ Play'}
-        </button>
+        <button onClick={handlePlayPause}>{isPlaying ? '⏸ Pause' : '▶ Play'}</button>
         <div className="time-display">
           Time: {Math.floor(currentTime / fps)}s {currentTime % fps}f
         </div>
         <div className="zoom-control">
-          <label>Zoom:</label>
+          <label htmlFor="zoom-slider">Zoom:</label>
           <input
+            id="zoom-slider"
             type="range"
             min="0.5"
             max="3"
@@ -124,14 +123,14 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
 
       <div className="timeline-header">
         <div className="track-names" style={{ minWidth: '150px' }}></div>
-        <div 
-          className="timeline-ruler" 
-          style={{ 
+        <div
+          className="timeline-ruler"
+          style={{
             width: `${totalWidth}px`,
             height: '30px',
             position: 'relative',
             border: '1px solid #ccc',
-            overflowX: 'auto'
+            overflowX: 'auto',
           }}
         >
           {/* Time markers */}
@@ -153,7 +152,7 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
       </div>
 
       <div className="timeline-tracks" style={{ display: 'flex', flexDirection: 'column' }}>
-        {tracks.map(track => (
+        {tracks.map((track) => (
           <TimelineTrackRow
             key={track.id}
             track={track}
@@ -171,15 +170,18 @@ export const TimelineEditor: React.FC<TimelineEditorProps> = ({
         ))}
       </div>
 
-      <div className="playhead" style={{
-        position: 'absolute',
-        left: `${(currentTime / fps) * pixelsPerSecond}px`,
-        top: '60px',
-        width: '2px',
-        height: 'calc(100% - 60px)',
-        backgroundColor: 'red',
-        zIndex: 10,
-      }}></div>
+      <div
+        className="playhead"
+        style={{
+          position: 'absolute',
+          left: `${(currentTime / fps) * pixelsPerSecond}px`,
+          top: '60px',
+          width: '2px',
+          height: 'calc(100% - 60px)',
+          backgroundColor: 'red',
+          zIndex: 10,
+        }}
+      ></div>
     </div>
   );
 };
@@ -212,42 +214,46 @@ const TimelineTrackRow: React.FC<TimelineTrackRowProps> = ({
   fps,
 }) => {
   return (
-    <div 
-      className="track-row" 
-      style={{ 
-        display: 'flex', 
+    <div
+      className="track-row"
+      style={{
+        display: 'flex',
         borderBottom: '1px solid #eee',
         backgroundColor: selectedTrack === track.id ? '#f0f8ff' : 'white',
-        height: '60px'
+        height: '60px',
       }}
       onClick={onSelectTrack}
     >
-      <div 
-        className="track-name" 
-        style={{ 
-          minWidth: '150px', 
-          padding: '10px', 
+      <div
+        className="track-name"
+        style={{
+          minWidth: '150px',
+          padding: '10px',
           backgroundColor: track.color + '20', // Lightened color
           borderRight: '1px solid #eee',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between'
+          justifyContent: 'space-between',
         }}
       >
         <span>{track.name}</span>
-        <button onClick={(e) => {
-          e.stopPropagation();
-          onAddKeyframe();
-        }}>+ KF</button>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onAddKeyframe();
+          }}
+        >
+          + KF
+        </button>
       </div>
-      
-      <div 
-        className="track-timeline" 
-        style={{ 
-          position: 'relative', 
-          flex: 1, 
+
+      <div
+        className="track-timeline"
+        style={{
+          position: 'relative',
+          flex: 1,
           height: '100%',
-          cursor: 'pointer'
+          cursor: 'pointer',
         }}
         onClick={(e) => {
           // Calculate time based on click position
@@ -259,7 +265,7 @@ const TimelineTrackRow: React.FC<TimelineTrackRowProps> = ({
         }}
       >
         {/* Keyframes */}
-        {track.keyframes.map(keyframe => {
+        {track.keyframes.map((keyframe) => {
           const position = (keyframe.time / fps) * pixelsPerSecond;
           return (
             <div
@@ -285,31 +291,32 @@ const TimelineTrackRow: React.FC<TimelineTrackRowProps> = ({
             />
           );
         })}
-        
+
         {/* Line connecting keyframes */}
-        {track.keyframes.length > 1 && track.keyframes
-          .sort((a, b) => a.time - b.time)
-          .map((keyframe, idx, arr) => {
-            if (idx === arr.length - 1) return null;
-            
-            const currentPosition = (keyframe.time / fps) * pixelsPerSecond;
-            const nextPosition = (arr[idx + 1].time / fps) * pixelsPerSecond;
-            
-            return (
-              <div
-                key={`line-${keyframe.id}`}
-                style={{
-                  position: 'absolute',
-                  top: '50%',
-                  left: `${currentPosition}px`,
-                  width: `${nextPosition - currentPosition}px`,
-                  height: '2px',
-                  backgroundColor: track.color + '80', // Semi-transparent
-                  transform: 'translateY(-50%)',
-                }}
-              />
-            );
-          })}
+        {track.keyframes.length > 1 &&
+          track.keyframes
+            .sort((a, b) => a.time - b.time)
+            .map((keyframe, idx, arr) => {
+              if (idx === arr.length - 1) return null;
+
+              const currentPosition = (keyframe.time / fps) * pixelsPerSecond;
+              const nextPosition = (arr[idx + 1].time / fps) * pixelsPerSecond;
+
+              return (
+                <div
+                  key={`line-${keyframe.id}`}
+                  style={{
+                    position: 'absolute',
+                    top: '50%',
+                    left: `${currentPosition}px`,
+                    width: `${nextPosition - currentPosition}px`,
+                    height: '2px',
+                    backgroundColor: track.color + '80', // Semi-transparent
+                    transform: 'translateY(-50%)',
+                  }}
+                />
+              );
+            })}
       </div>
     </div>
   );

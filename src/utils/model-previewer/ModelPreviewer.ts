@@ -44,7 +44,7 @@ export class ModelPreviewer {
   constructor() {
     // Initialize loaders
     this.loader = new GLTFLoader();
-    
+
     // Setup Draco loader for compressed models
     this.dracoLoader = new DRACOLoader();
     this.dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.6/');
@@ -58,20 +58,20 @@ export class ModelPreviewer {
     const stats = await fs.stat(modelPath);
     const ext = path.extname(modelPath).toLowerCase();
     const name = path.basename(modelPath, ext);
-    
+
     const modelInfo: ModelInfo = {
       name,
       path: modelPath,
       format: ext,
       size: stats.size,
       isValid: true,
-      errors: []
+      errors: [],
     };
 
     try {
       // Load the model based on its format
       let scene: THREE.Group | THREE.Object3D;
-      
+
       if (ext === '.gltf' || ext === '.glb') {
         const gltfLoader = new GLTFLoader();
         if (this.dracoLoader) {
@@ -101,17 +101,17 @@ export class ModelPreviewer {
       bbox.getCenter(center);
       const size = new THREE.Vector3();
       bbox.getSize(size);
-      
+
       modelInfo.vertices = this.countVertices(scene);
       modelInfo.faces = this.countFaces(scene);
       modelInfo.materials = this.countMaterials(scene);
       modelInfo.textures = this.countTextures(scene);
-      
+
       modelInfo.boundingBox = {
         min: { x: bbox.min.x, y: bbox.min.y, z: bbox.min.z },
         max: { x: bbox.max.x, y: bbox.max.y, z: bbox.max.z },
         center: { x: center.x, y: center.y, z: center.z },
-        size: { x: size.x, y: size.y, z: size.z }
+        size: { x: size.x, y: size.y, z: size.z },
       };
     } catch (error) {
       modelInfo.isValid = false;
@@ -126,7 +126,7 @@ export class ModelPreviewer {
    */
   private countVertices(object: THREE.Object3D): number {
     let count = 0;
-    
+
     object.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         const geometry = child.geometry;
@@ -138,7 +138,7 @@ export class ModelPreviewer {
         }
       }
     });
-    
+
     return count;
   }
 
@@ -147,7 +147,7 @@ export class ModelPreviewer {
    */
   private countFaces(object: THREE.Object3D): number {
     let count = 0;
-    
+
     object.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         const geometry = child.geometry;
@@ -164,7 +164,7 @@ export class ModelPreviewer {
         }
       }
     });
-    
+
     return count;
   }
 
@@ -173,18 +173,18 @@ export class ModelPreviewer {
    */
   private countMaterials(object: THREE.Object3D): number {
     const materials = new Set<string>();
-    
+
     object.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         const material = child.material;
         if (Array.isArray(material)) {
-          material.forEach(mat => materials.add(mat.uuid));
+          material.forEach((mat) => materials.add(mat.uuid));
         } else if (material) {
           materials.add(material.uuid);
         }
       }
     });
-    
+
     return materials.size;
   }
 
@@ -193,19 +193,19 @@ export class ModelPreviewer {
    */
   private countTextures(object: THREE.Object3D): number {
     const textures = new Set<string>();
-    
+
     object.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         const material = child.material;
-        
+
         if (Array.isArray(material)) {
-          material.forEach(mat => this.extractTextures(mat, textures));
+          material.forEach((mat) => this.extractTextures(mat, textures));
         } else if (material) {
           this.extractTextures(material, textures);
         }
       }
     });
-    
+
     return textures.size;
   }
 
@@ -216,12 +216,20 @@ export class ModelPreviewer {
     // Check for common texture properties
     const materialAny = material as any;
     const textureProps = [
-      'map', 'normalMap', 'roughnessMap', 'metalnessMap', 
-      'aoMap', 'emissiveMap', 'bumpMap', 'displacementMap',
-      'alphaMap', 'lightMap', 'gradientMap'
+      'map',
+      'normalMap',
+      'roughnessMap',
+      'metalnessMap',
+      'aoMap',
+      'emissiveMap',
+      'bumpMap',
+      'displacementMap',
+      'alphaMap',
+      'lightMap',
+      'gradientMap',
     ];
-    
-    textureProps.forEach(prop => {
+
+    textureProps.forEach((prop) => {
       if (materialAny[prop] && materialAny[prop].uuid) {
         textures.add(materialAny[prop].uuid);
       }
@@ -245,7 +253,7 @@ export class ModelPreviewer {
       </text>
       <circle cx="${options?.width || 400 / 2}" cy="${options?.height || 300 / 2}" r="50" fill="#3498db" opacity="0.5"/>
     </svg>`;
-    
+
     await fs.writeFile(outputPath, thumbnailSvg);
     return outputPath;
   }

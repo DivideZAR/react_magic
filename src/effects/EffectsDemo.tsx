@@ -5,12 +5,14 @@ import { SceneEffectManager, EffectPreset } from './index';
 const EffectsDemoScene: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames, width, height } = useVideoConfig();
-  
+
   // Simple animation: a rotating cube
   const rotation = (frame / durationInFrames) * Math.PI * 2;
-  
+
   return (
-    <AbsoluteFill style={{ backgroundColor: '#0f0f1a', justifyContent: 'center', alignItems: 'center' }}>
+    <AbsoluteFill
+      style={{ backgroundColor: '#0f0f1a', justifyContent: 'center', alignItems: 'center' }}
+    >
       <div style={{ position: 'relative', width: '100%', height: '100%' }}>
         {/* 3D Scene with effects */}
         <div
@@ -31,14 +33,10 @@ const EffectsDemoScene: React.FC = () => {
         >
           Effects Demo
         </div>
-        
+
         {/* Apply cinematic effects */}
         <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}>
-          <SceneEffectManager 
-            preset="cinematic" 
-            animate={true}
-            animationDuration={3}
-          >
+          <SceneEffectManager preset="cinematic" animate={true} animationDuration={3}>
             {/* Effects will be applied to the above content */}
           </SceneEffectManager>
         </div>
@@ -51,13 +49,15 @@ const EffectsDemoScene: React.FC = () => {
 const CustomEffectsDemo: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames, width, height } = useVideoConfig();
-  
+
   // Animation for the example
   const scale = 1 + 0.3 * Math.sin(frame / 10);
-  const rotation = (frame / 30) * Math.PI / 180; // 1 rotation per second
-  
+  const rotation = ((frame / 30) * Math.PI) / 180; // 1 rotation per second
+
   return (
-    <AbsoluteFill style={{ backgroundColor: '#1a1a2e', justifyContent: 'center', alignItems: 'center' }}>
+    <AbsoluteFill
+      style={{ backgroundColor: '#1a1a2e', justifyContent: 'center', alignItems: 'center' }}
+    >
       <div style={{ position: 'relative', width: '100%', height: '100%' }}>
         {/* Animated elements */}
         <div
@@ -80,7 +80,7 @@ const CustomEffectsDemo: React.FC = () => {
         >
           Custom
         </div>
-        
+
         <div
           style={{
             position: 'absolute',
@@ -100,27 +100,27 @@ const CustomEffectsDemo: React.FC = () => {
         >
           Effects
         </div>
-        
+
         {/* Apply custom effects */}
         <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}>
-          <SceneEffectManager 
+          <SceneEffectManager
             customEffects={{
               bloom: {
                 enabled: true,
                 intensity: 1.2,
                 radius: 0.7,
-                threshold: 0.6
+                threshold: 0.6,
               },
               depthOfField: {
                 enabled: true,
                 focusDistance: 0.5,
                 focalLength: 0.02,
-                bokehScale: 2.0
+                bokehScale: 2.0,
               },
               chromaticAberration: {
                 enabled: true,
-                aberrationOffset: 0.01
-              }
+                aberrationOffset: 0.01,
+              },
             }}
             animate={true}
             animationDuration={4}

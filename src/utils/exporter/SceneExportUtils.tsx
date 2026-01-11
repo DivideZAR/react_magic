@@ -41,7 +41,7 @@ export const SceneExporter: React.FC<SceneExporterProps> = ({
   children,
   exportOptions,
   captureRef,
-  enabled = true
+  enabled = true,
 }) => {
   if (!enabled) {
     return <>{children}</>;
@@ -55,15 +55,19 @@ export const SceneExporter: React.FC<SceneExporterProps> = ({
 /**
  * Utility function to download exported data as a file
  */
-export const downloadExportData = (data: ArrayBuffer | string, filename: string, mimeType?: string) => {
+export const downloadExportData = (
+  data: ArrayBuffer | string,
+  filename: string,
+  mimeType?: string
+) => {
   let blob: Blob;
-  
+
   if (data instanceof ArrayBuffer) {
     blob = new Blob([data], { type: mimeType || 'application/octet-stream' });
   } else {
     blob = new Blob([data], { type: mimeType || 'text/plain' });
   }
-  
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -110,57 +114,66 @@ export const useExportQueue = () => {
       frame,
       options,
       status: 'pending',
-      timestamp: Date.now()
+      timestamp: Date.now(),
     };
 
-    setQueue(prev => [...prev, newExport]);
+    setQueue((prev) => [...prev, newExport]);
   };
 
   const processNext = async () => {
-    const pending = queue.find(item => item.status === 'pending');
+    const pending = queue.find((item) => item.status === 'pending');
     if (!pending || activeExports.includes(pending.id)) return;
 
-    setActiveExports(prev => [...prev, pending.id]);
+    setActiveExports((prev) => [...prev, pending.id]);
 
     // Update status to processing
-    setQueue(prev => 
-      prev.map(item => 
-        item.id === pending.id ? { ...item, status: 'processing' } : item
-      )
+    setQueue((prev) =>
+      prev.map((item) => (item.id === pending.id ? { ...item, status: 'processing' } : item))
     );
 
     try {
       // In a real implementation, this would call the actual export function
       // with access to the Three.js scene
       console.log(`Processing export for frame ${pending.frame}`);
-      
+
       // Simulate export result
       const result: ExportResult = {
         success: true,
         format: pending.options.format,
         frame: pending.frame,
-        data: new ArrayBuffer(0) // Placeholder
+        data: new ArrayBuffer(0), // Placeholder
       };
 
-      setQueue(prev => 
-        prev.map(item => 
+      setQueue((prev) =>
+        prev.map((item) =>
           item.id === pending.id ? { ...item, status: 'completed', result } : item
         )
       );
     } catch (error) {
-      setQueue(prev => 
-        prev.map(item => 
-          item.id === pending.id ? { ...item, status: 'failed', result: { success: false, format: pending.options.format, frame: pending.frame, errors: [(error as Error).message] } } : item
+      setQueue((prev) =>
+        prev.map((item) =>
+          item.id === pending.id
+            ? {
+                ...item,
+                status: 'failed',
+                result: {
+                  success: false,
+                  format: pending.options.format,
+                  frame: pending.frame,
+                  errors: [(error as Error).message],
+                },
+              }
+            : item
         )
       );
     } finally {
-      setActiveExports(prev => prev.filter(id => id !== pending.id));
+      setActiveExports((prev) => prev.filter((id) => id !== pending.id));
     }
   };
 
   // Process queue items
   useEffect(() => {
-    if (queue.some(item => item.status === 'pending')) {
+    if (queue.some((item) => item.status === 'pending')) {
       processNext();
     }
   }, [queue]);
@@ -169,7 +182,7 @@ export const useExportQueue = () => {
     queue,
     addToQueue,
     processNext,
-    activeExports
+    activeExports,
   };
 };
 

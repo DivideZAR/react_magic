@@ -14,22 +14,22 @@ export const HighPerformanceScrubber: React.FC<ScrubberProps> = ({
   fps,
   thumbnailInterval = 5,
   onFrameChange,
-  children
+  children,
 }) => {
   const [currentTime, setCurrentTime] = useState(0);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [thumbnails, setThumbnails] = useState<Map<number, string>>(new Map());
   const [isLoading, setIsLoading] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
-  
+
   const scrubberRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number | null>(null);
-  
+
   // Use Remotion's current frame when available
   const remotionFrame = useCurrentFrame();
   const { width, height } = useVideoConfig();
-  
+
   // Sync with Remotion's frame when not scrubbing
   useEffect(() => {
     if (!isScrubbing) {
@@ -40,18 +40,21 @@ export const HighPerformanceScrubber: React.FC<ScrubberProps> = ({
   // Generate thumbnails for scrubbing preview
   const generateThumbnails = useCallback(async () => {
     if (thumbnails.size > 0) return; // Already generated
-    
+
     setIsLoading(true);
     const newThumbnails = new Map<number, string>();
-    
+
     // In a real implementation, this would capture frames from the animation
     // For now, we'll simulate by generating placeholder thumbnails
     for (let frame = 0; frame <= durationInFrames; frame += thumbnailInterval) {
       // This is a placeholder - in a real implementation, we would capture
       // the actual frame content and convert to a data URL
-      newThumbnails.set(frame, `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="56"><rect width="100" height="56" fill="%23${(Math.random() * 0x1000000 | 0).toString(16).padStart(6, '0')}"/><text x="50" y="30" font-size="12" text-anchor="middle" fill="white">${frame}</text></svg>`);
+      newThumbnails.set(
+        frame,
+        `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="56"><rect width="100" height="56" fill="%23${((Math.random() * 0x1000000) | 0).toString(16).padStart(6, '0')}"/><text x="50" y="30" font-size="12" text-anchor="middle" fill="white">${frame}</text></svg>`
+      );
     }
-    
+
     setThumbnails(newThumbnails);
     setIsLoading(false);
   }, [durationInFrames, thumbnailInterval, thumbnails.size]);
@@ -88,44 +91,44 @@ export const HighPerformanceScrubber: React.FC<ScrubberProps> = ({
 
   const handleScrub = (e: React.MouseEvent) => {
     if (!scrubberRef.current) return;
-    
+
     const rect = scrubberRef.current.getBoundingClientRect();
     const position = (e.clientX - rect.left) / rect.width;
     const newTime = Math.floor(position * durationInFrames);
-    
+
     setCurrentTime(Math.max(0, Math.min(newTime, durationInFrames)));
     onFrameChange?.(newTime);
   };
 
   const handleScrubTouch = (e: React.TouchEvent) => {
     if (!scrubberRef.current || !e.touches[0]) return;
-    
+
     const rect = scrubberRef.current.getBoundingClientRect();
     const position = (e.touches[0].clientX - rect.left) / rect.width;
     const newTime = Math.floor(position * durationInFrames);
-    
+
     setCurrentTime(Math.max(0, Math.min(newTime, durationInFrames)));
     onFrameChange?.(newTime);
   };
 
   const handleScrubFromEvent = (e: MouseEvent) => {
     if (!scrubberRef.current) return;
-    
+
     const rect = scrubberRef.current.getBoundingClientRect();
     const position = (e.clientX - rect.left) / rect.width;
     const newTime = Math.floor(position * durationInFrames);
-    
+
     setCurrentTime(Math.max(0, Math.min(newTime, durationInFrames)));
     onFrameChange?.(newTime);
   };
 
   const handleScrubFromTouchEvent = (touch: Touch) => {
     if (!scrubberRef.current) return;
-    
+
     const rect = scrubberRef.current.getBoundingClientRect();
     const position = (touch.clientX - rect.left) / rect.width;
     const newTime = Math.floor(position * durationInFrames);
-    
+
     setCurrentTime(Math.max(0, Math.min(newTime, durationInFrames)));
     onFrameChange?.(newTime);
   };
@@ -159,27 +162,35 @@ export const HighPerformanceScrubber: React.FC<ScrubberProps> = ({
 
   return (
     <div className="high-performance-scrubber" style={{ fontFamily: 'Arial, sans-serif' }}>
-      <div className="scrubber-header" style={{ padding: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div
+        className="scrubber-header"
+        style={{
+          padding: '10px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
         <div className="time-display" style={{ fontWeight: 'bold' }}>
           {formatTime(currentTime)} / {formatTime(durationInFrames)}
         </div>
         <div className="controls" style={{ display: 'flex', gap: '10px' }}>
-          <button 
-            onClick={() => setCurrentTime(prev => Math.max(0, prev - 1))}
+          <button
+            onClick={() => setCurrentTime((prev) => Math.max(0, prev - 1))}
             disabled={currentTime <= 0}
             style={{ padding: '5px 10px' }}
           >
             ← Prev Frame
           </button>
-          <button 
-            onClick={() => setCurrentTime(prev => Math.min(durationInFrames, prev + 1))}
+          <button
+            onClick={() => setCurrentTime((prev) => Math.min(durationInFrames, prev + 1))}
             disabled={currentTime >= durationInFrames}
             style={{ padding: '5px 10px' }}
           >
             Next Frame →
           </button>
-          <select 
-            value={playbackSpeed} 
+          <select
+            value={playbackSpeed}
             onChange={(e) => setPlaybackSpeed(Number(e.target.value))}
             style={{ padding: '5px' }}
           >
@@ -192,7 +203,7 @@ export const HighPerformanceScrubber: React.FC<ScrubberProps> = ({
         </div>
       </div>
 
-      <div 
+      <div
         ref={scrubberRef}
         className="scrubber-track"
         style={{
@@ -235,9 +246,7 @@ export const HighPerformanceScrubber: React.FC<ScrubberProps> = ({
                     margin: '0 auto',
                   }}
                 />
-                <div style={{ fontSize: '10px', marginTop: '4px' }}>
-                  {formatTime(frame)}
-                </div>
+                <div style={{ fontSize: '10px', marginTop: '4px' }}>{formatTime(frame)}</div>
               </div>
             );
           })}
@@ -271,14 +280,14 @@ export const HighPerformanceScrubber: React.FC<ScrubberProps> = ({
       </div>
 
       {/* Frame number display */}
-      <div 
-        className="current-frame-display" 
-        style={{ 
-          textAlign: 'center', 
-          padding: '10px', 
-          fontSize: '18px', 
+      <div
+        className="current-frame-display"
+        style={{
+          textAlign: 'center',
+          padding: '10px',
+          fontSize: '18px',
           fontWeight: 'bold',
-          backgroundColor: '#eef2f7'
+          backgroundColor: '#eef2f7',
         }}
       >
         Frame: {currentTime} of {durationInFrames}

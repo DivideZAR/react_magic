@@ -2,14 +2,8 @@ import { useEffect } from 'react';
 import { useScrubber } from './ScrubberContext';
 
 export const useScrubberKeyboardControls = () => {
-  const { 
-    currentTime, 
-    durationInFrames, 
-    goToFrame, 
-    goToNextFrame, 
-    goToPrevFrame,
-    setIsScrubbing
-  } = useScrubber();
+  const { currentTime, durationInFrames, goToFrame, goToNextFrame, goToPrevFrame, setIsScrubbing } =
+    useScrubber();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -28,7 +22,7 @@ export const useScrubberKeyboardControls = () => {
             goToPrevFrame();
           }
           break;
-          
+
         case 'ArrowRight':
           if (e.altKey) {
             // Jump forward 10 frames
@@ -37,36 +31,40 @@ export const useScrubberKeyboardControls = () => {
             goToNextFrame();
           }
           break;
-          
+
         // Jump to start/end
         case 'Home':
           goToFrame(0);
           break;
-          
+
         case 'End':
           goToFrame(durationInFrames);
           break;
-          
+
         // Toggle scrubbing mode
         case ' ':
-          if (e.target instanceof HTMLElement && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+          if (
+            e.target instanceof HTMLElement &&
+            e.target.tagName !== 'INPUT' &&
+            e.target.tagName !== 'TEXTAREA'
+          ) {
             e.preventDefault();
-            setIsScrubbing(prev => !prev);
+            setIsScrubbing((prev) => !prev);
           }
           break;
-          
+
         // Speed controls
         case '1':
           // This would connect to playback speed controls if implemented
           break;
-          
+
         default:
           break;
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    
+
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };

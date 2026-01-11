@@ -14,28 +14,22 @@ export const OptimizedScrubber: React.FC<OptimizedScrubberProps> = ({
   thumbnailInterval = 5,
   thumbnailWidth = 80,
   thumbnailHeight = 45,
-  children
+  children,
 }) => {
-  const { 
-    currentTime, 
-    durationInFrames, 
-    fps, 
-    setCurrentTime, 
-    setIsScrubbing,
-    formatTime
-  } = useScrubber();
-  
+  const { currentTime, durationInFrames, fps, setCurrentTime, setIsScrubbing, formatTime } =
+    useScrubber();
+
   const [isScrubbingLocal, setIsScrubbingLocal] = useState(false);
   const scrubberRef = useRef<HTMLDivElement>(null);
-  
+
   // Use the thumbnail generator
   const { getThumbnail, preloadThumbnails } = useThumbnailGenerator(
-    durationInFrames, 
-    thumbnailInterval, 
-    thumbnailWidth, 
+    durationInFrames,
+    thumbnailInterval,
+    thumbnailWidth,
     thumbnailHeight
   );
-  
+
   // Enable keyboard controls
   useScrubberKeyboardControls();
 
@@ -45,7 +39,7 @@ export const OptimizedScrubber: React.FC<OptimizedScrubberProps> = ({
       // Preload thumbnails around current position
       const framesToPreload = [];
       for (let i = -10; i <= 10; i++) {
-        const frame = currentTime + (i * thumbnailInterval);
+        const frame = currentTime + i * thumbnailInterval;
         if (frame >= 0 && frame <= durationInFrames) {
           framesToPreload.push(frame);
         }
@@ -85,41 +79,41 @@ export const OptimizedScrubber: React.FC<OptimizedScrubberProps> = ({
 
   const handleScrub = (e: React.MouseEvent) => {
     if (!scrubberRef.current) return;
-    
+
     const rect = scrubberRef.current.getBoundingClientRect();
     const position = (e.clientX - rect.left) / rect.width;
     const newTime = Math.floor(position * durationInFrames);
-    
+
     setCurrentTime(Math.max(0, Math.min(newTime, durationInFrames)));
   };
 
   const handleScrubTouch = (e: React.TouchEvent) => {
     if (!scrubberRef.current || !e.touches[0]) return;
-    
+
     const rect = scrubberRef.current.getBoundingClientRect();
     const position = (e.touches[0].clientX - rect.left) / rect.width;
     const newTime = Math.floor(position * durationInFrames);
-    
+
     setCurrentTime(Math.max(0, Math.min(newTime, durationInFrames)));
   };
 
   const handleScrubFromEvent = (e: MouseEvent) => {
     if (!scrubberRef.current) return;
-    
+
     const rect = scrubberRef.current.getBoundingClientRect();
     const position = (e.clientX - rect.left) / rect.width;
     const newTime = Math.floor(position * durationInFrames);
-    
+
     setCurrentTime(Math.max(0, Math.min(newTime, durationInFrames)));
   };
 
   const handleScrubFromTouchEvent = (touch: Touch) => {
     if (!scrubberRef.current) return;
-    
+
     const rect = scrubberRef.current.getBoundingClientRect();
     const position = (touch.clientX - rect.left) / rect.width;
     const newTime = Math.floor(position * durationInFrames);
-    
+
     setCurrentTime(Math.max(0, Math.min(newTime, durationInFrames)));
   };
 
@@ -143,7 +137,7 @@ export const OptimizedScrubber: React.FC<OptimizedScrubberProps> = ({
   // Calculate visible thumbnails around current position
   const startFrame = Math.max(0, currentTime - 30);
   const endFrame = Math.min(durationInFrames, currentTime + 30);
-  
+
   const visibleThumbnails = [];
   for (let frame = startFrame; frame <= endFrame; frame += thumbnailInterval) {
     visibleThumbnails.push(frame);
@@ -154,20 +148,28 @@ export const OptimizedScrubber: React.FC<OptimizedScrubberProps> = ({
 
   return (
     <div className="optimized-scrubber" style={{ fontFamily: 'Arial, sans-serif' }}>
-      <div className="scrubber-header" style={{ padding: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div
+        className="scrubber-header"
+        style={{
+          padding: '10px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
         <div className="time-display" style={{ fontWeight: 'bold' }}>
           {formatTime(currentTime)} / {formatTime(durationInFrames)}
         </div>
         <div className="controls" style={{ display: 'flex', gap: '10px' }}>
-          <button 
-            onClick={() => setCurrentTime(prev => Math.max(0, prev - 1))}
+          <button
+            onClick={() => setCurrentTime((prev) => Math.max(0, prev - 1))}
             disabled={currentTime <= 0}
             style={{ padding: '5px 10px' }}
           >
             ← Prev Frame
           </button>
-          <button 
-            onClick={() => setCurrentTime(prev => Math.min(durationInFrames, prev + 1))}
+          <button
+            onClick={() => setCurrentTime((prev) => Math.min(durationInFrames, prev + 1))}
             disabled={currentTime >= durationInFrames}
             style={{ padding: '5px 10px' }}
           >
@@ -176,7 +178,7 @@ export const OptimizedScrubber: React.FC<OptimizedScrubberProps> = ({
         </div>
       </div>
 
-      <div 
+      <div
         ref={scrubberRef}
         className="scrubber-track"
         style={{
@@ -193,11 +195,20 @@ export const OptimizedScrubber: React.FC<OptimizedScrubberProps> = ({
         onTouchStart={handleTouchStart}
       >
         {/* Visible thumbnails around current position */}
-        <div style={{ display: 'flex', height: '100%', alignItems: 'center', position: 'relative', left: '50%', transform: 'translateX(-50%)' }}>
-          {visibleThumbnails.map(frame => {
+        <div
+          style={{
+            display: 'flex',
+            height: '100%',
+            alignItems: 'center',
+            position: 'relative',
+            left: '50%',
+            transform: 'translateX(-50%)',
+          }}
+        >
+          {visibleThumbnails.map((frame) => {
             const position = (frame / durationInFrames) * 100;
             const thumbnail = getThumbnail(frame);
-            
+
             return (
               <div
                 key={frame}
@@ -221,9 +232,7 @@ export const OptimizedScrubber: React.FC<OptimizedScrubberProps> = ({
                     margin: '0 auto',
                   }}
                 />
-                <div style={{ fontSize: '10px', marginTop: '4px' }}>
-                  {formatTime(frame)}
-                </div>
+                <div style={{ fontSize: '10px', marginTop: '4px' }}>{formatTime(frame)}</div>
               </div>
             );
           })}
@@ -257,17 +266,18 @@ export const OptimizedScrubber: React.FC<OptimizedScrubberProps> = ({
       </div>
 
       {/* Frame number display */}
-      <div 
-        className="current-frame-display" 
-        style={{ 
-          textAlign: 'center', 
-          padding: '10px', 
-          fontSize: '18px', 
+      <div
+        className="current-frame-display"
+        style={{
+          textAlign: 'center',
+          padding: '10px',
+          fontSize: '18px',
           fontWeight: 'bold',
-          backgroundColor: '#eef2f7'
+          backgroundColor: '#eef2f7',
         }}
       >
-        Frame: {currentTime} of {durationInFrames} | Position: {(currentTime / durationInFrames * 100).toFixed(1)}%
+        Frame: {currentTime} of {durationInFrames} | Position:{' '}
+        {((currentTime / durationInFrames) * 100).toFixed(1)}%
       </div>
 
       {/* Children content - typically the animation being scrubbed */}

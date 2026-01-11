@@ -9,6 +9,7 @@ This guide documents common edge cases and issues encountered during AST transfo
 **Issue**: Deeply nested animation components can cause transformation failures.
 
 **Example**:
+
 ```jsx
 <motion.div>
   <motion.span>
@@ -24,6 +25,7 @@ This guide documents common edge cases and issues encountered during AST transfo
 **Issue**: Animation properties that depend on dynamic values may not be statically analyzable.
 
 **Example**:
+
 ```jsx
 <motion.div animate={{ x: someDynamicValue }}>Content</motion.div>
 ```
@@ -35,6 +37,7 @@ This guide documents common edge cases and issues encountered during AST transfo
 **Issue**: Animations applied conditionally can complicate the transformation process.
 
 **Example**:
+
 ```jsx
 <motion.div animate={condition ? { opacity: 1 } : { opacity: 0 }}>Content</motion.div>
 ```
@@ -46,13 +49,16 @@ This guide documents common edge cases and issues encountered during AST transfo
 **Issue**: Framer Motion variants are complex to statically analyze.
 
 **Example**:
+
 ```jsx
 const container = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
+  visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
 };
 
-<motion.div variants={container} animate="visible">Content</motion.div>
+<motion.div variants={container} animate="visible">
+  Content
+</motion.div>;
 ```
 
 **Solution**: Basic variant analysis is supported, but complex variant relationships may require manual intervention.
@@ -62,6 +68,7 @@ const container = {
 **Issue**: GSAP timelines with complex sequencing are difficult to convert to frame-based animations.
 
 **Example**:
+
 ```javascript
 const tl = gsap.timeline();
 tl.to('.element1', { x: 100, duration: 1 })
@@ -76,13 +83,14 @@ tl.to('.element1', { x: 100, duration: 1 })
 **Issue**: Advanced React Spring hooks like `useSpring`, `useSprings`, `useTrail`, etc., have complex return types.
 
 **Example**:
+
 ```jsx
 const props = useSpring({
   from: { opacity: 0 },
   to: async (next, cancel) => {
     await next({ opacity: 1, color: '#ffaaee' });
     await next({ opacity: 0, color: '#ffffff' });
-  }
+  },
 });
 ```
 
@@ -93,12 +101,13 @@ const props = useSpring({
 **Issue**: Styled components and Emotion with animation properties can be challenging to transform.
 
 **Example**:
+
 ```jsx
 const AnimatedDiv = styled.div`
   animation: ${fadeIn} 1s ease-in-out;
 `;
 
-<AnimatedDiv>Content</AnimatedDiv>
+<AnimatedDiv>Content</AnimatedDiv>;
 ```
 
 **Solution**: The transformer focuses on inline styles and direct animation properties. CSS-in-JS animations may require manual conversion.
@@ -204,6 +213,7 @@ When reporting AST transformation issues:
 ## Common Fixes
 
 ### Import Issues
+
 If imports aren't properly replaced:
 
 ```diff
@@ -212,6 +222,7 @@ If imports aren't properly replaced:
 ```
 
 ### Animation Property Issues
+
 If animation properties aren't properly extracted, ensure they're in a format the analyzer recognizes:
 
 ```diff
@@ -220,6 +231,7 @@ If animation properties aren't properly extracted, ensure they're in a format th
 ```
 
 ### Frame Calculation Issues
+
 If frame calculations seem incorrect, verify the FPS setting:
 
 ```bash

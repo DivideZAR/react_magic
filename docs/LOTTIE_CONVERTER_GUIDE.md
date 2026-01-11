@@ -25,6 +25,7 @@ npm run lottie-converter convert /path/to/animation.json
 ```
 
 With custom options:
+
 ```bash
 npm run lottie-converter convert /path/to/animation.json -- \
   --output ./remotion/animation.tsx \
@@ -40,6 +41,7 @@ npm run lottie-converter info /path/to/animation.json
 ```
 
 To get information in JSON format:
+
 ```bash
 npm run lottie-converter info /path/to/animation.json -- --format json
 ```
@@ -51,6 +53,7 @@ npm run lottie-converter batch-convert ./lottie-animations/
 ```
 
 With custom options:
+
 ```bash
 npm run lottie-converter batch-convert ./lottie-animations/ -- \
   --output-dir ./remotion-animations/ \
@@ -67,13 +70,13 @@ npm run lottie-converter batch-convert ./lottie-animations/ -- \
 import { LottieToRemotionConverter } from '../utils/lottie-converter';
 
 // Load your Lottie JSON
-const lottieJson = await fetch('/path/to/animation.json').then(r => r.json());
+const lottieJson = await fetch('/path/to/animation.json').then((r) => r.json());
 
 // Convert to Remotion
 const converted = LottieToRemotionConverter.convert(lottieJson, {
   fps: 30,
   width: 1920,
-  height: 1080
+  height: 1080,
 });
 
 // Generate Remotion code
@@ -92,7 +95,7 @@ const result = await AdvancedLottieConverter.convert(lottieJson, {
   height: 720,
   optimizeAnimations: true,
   preserveOriginalTiming: true,
-  generateComments: true
+  generateComments: true,
 });
 
 if (result.success) {
@@ -119,6 +122,7 @@ if (!validation.valid) {
 ## Supported Lottie Features
 
 ### Layer Types
+
 - Shape layers (type 0)
 - Image layers (type 1)
 - Solid layers (type 3)
@@ -126,6 +130,7 @@ if (!validation.valid) {
 - Text layers (type 5)
 
 ### Transform Properties
+
 - Position (x, y coordinates)
 - Scale (x, y scaling)
 - Rotation (in degrees)
@@ -133,6 +138,7 @@ if (!validation.valid) {
 - Skew and skew axis (basic support)
 
 ### Animation Features
+
 - Keyframe animations
 - Bezier interpolation (simplified)
 - Hold keyframes
@@ -152,43 +158,55 @@ The converter generates React components with:
 ### LottieToRemotionConverter
 
 #### convert(lottieJson, options)
+
 Converts a Lottie JSON animation to Remotion-compatible data.
 
 **Parameters:**
+
 - `lottieJson`: Parsed Lottie JSON object
 - `options`: Conversion options (fps, width, height, etc.)
 
 **Returns:**
+
 - `RemotionAnimation[]`: Array of converted animations
 
 #### generateRemotionCode(animations)
+
 Generates Remotion code from converted animation data.
 
 **Parameters:**
+
 - `animations`: Array of converted animations
 
 **Returns:**
+
 - `string`: Remotion component code
 
 ### AdvancedLottieConverter
 
 #### convert(lottieJson, options)
+
 Advanced conversion with optimization options.
 
 **Parameters:**
+
 - `lottieJson`: Parsed Lottie JSON object
 - `options`: Advanced conversion options
 
 **Returns:**
+
 - `Promise<LottieConversionResult>`: Conversion result with code and metadata
 
 #### validateLottieJson(json)
+
 Validates a Lottie JSON object.
 
 **Parameters:**
+
 - `json`: Lottie JSON object to validate
 
 **Returns:**
+
 - `{ valid: boolean; errors: string[] }`: Validation result
 
 ## Conversion Process

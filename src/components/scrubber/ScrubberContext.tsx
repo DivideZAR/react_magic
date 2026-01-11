@@ -27,11 +27,11 @@ export const ScrubberProvider: React.FC<ScrubberProviderProps> = ({
   children,
   initialTime = 0,
   durationInFrames,
-  fps
+  fps,
 }) => {
   const [currentTime, setCurrentTime] = useState(initialTime);
   const [isScrubbing, setIsScrubbing] = useState(false);
-  
+
   // Sync with Remotion's current frame when not scrubbing
   const remotionFrame = useCurrentFrame();
   useEffect(() => {
@@ -46,11 +46,11 @@ export const ScrubberProvider: React.FC<ScrubberProviderProps> = ({
   };
 
   const goToNextFrame = () => {
-    setCurrentTime(prev => Math.min(prev + 1, durationInFrames));
+    setCurrentTime((prev) => Math.min(prev + 1, durationInFrames));
   };
 
   const goToPrevFrame = () => {
-    setCurrentTime(prev => Math.max(prev - 1, 0));
+    setCurrentTime((prev) => Math.max(prev - 1, 0));
   };
 
   const formatTime = (frame: number): string => {
@@ -69,14 +69,10 @@ export const ScrubberProvider: React.FC<ScrubberProviderProps> = ({
     goToFrame,
     goToNextFrame,
     goToPrevFrame,
-    formatTime
+    formatTime,
   };
 
-  return (
-    <ScrubberContext.Provider value={contextValue}>
-      {children}
-    </ScrubberContext.Provider>
-  );
+  return <ScrubberContext.Provider value={contextValue}>{children}</ScrubberContext.Provider>;
 };
 
 export const useScrubber = (): ScrubberContextType => {

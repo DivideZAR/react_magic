@@ -90,23 +90,26 @@ export class LottieToRemotionConverter {
   /**
    * Converts a Lottie JSON animation to Remotion-compatible code
    */
-  static convert(lottieJson: LottieAnimationData, options: LottieConversionOptions = {}): RemotionAnimation[] {
+  static convert(
+    lottieJson: LottieAnimationData,
+    options: LottieConversionOptions = {}
+  ): RemotionAnimation[] {
     const fps = options.fps || lottieJson.fr || 30;
     const width = options.width || lottieJson.w || 1920;
     const height = options.height || lottieJson.h || 1080;
-    
+
     const animations: RemotionAnimation[] = [];
-    
+
     // Process each layer in the Lottie animation
     for (const layer of lottieJson.layers) {
       if (layer.hd) continue; // Skip hidden layers
-      
+
       const animation = this.processLayer(layer, lottieJson, fps, width, height);
       if (animation) {
         animations.push(animation);
       }
     }
-    
+
     return animations;
   }
 
@@ -122,18 +125,18 @@ export class LottieToRemotionConverter {
   ): RemotionAnimation | null {
     // Calculate the duration for this layer
     const durationInFrames = layer.op - layer.ip;
-    
+
     // Extract transform properties
     const keyframes: RemotionKeyframe[] = [];
-    
+
     // Process position, scale, rotation, and opacity
     if (layer.ks) {
       const transform = layer.ks;
-      
+
       // Create keyframes based on the animation duration
       for (let frame = 0; frame <= durationInFrames; frame++) {
         const properties: Record<string, any> = {};
-        
+
         // Process position
         if (transform.p) {
           const posValue = this.getValueAtFrame(transform.p, frame, layer.st);
@@ -142,7 +145,7 @@ export class LottieToRemotionConverter {
             properties.y = posValue[1];
           }
         }
-        
+
         // Process scale
         if (transform.s) {
           const scaleValue = this.getValueAtFrame(transform.s, frame, layer.st);
@@ -151,7 +154,7 @@ export class LottieToRemotionConverter {
             properties.scaleY = scaleValue[1] / 100;
           }
         }
-        
+
         // Process rotation
         if (transform.r) {
           const rotValue = this.getValueAtFrame(transform.r, frame, layer.st);
@@ -159,7 +162,7 @@ export class LottieToRemotionConverter {
             properties.rotation = rotValue;
           }
         }
-        
+
         // Process opacity
         if (transform.o) {
           const opacityValue = this.getValueAtFrame(transform.o, frame, layer.st);
@@ -167,18 +170,18 @@ export class LottieToRemotionConverter {
             properties.opacity = opacityValue / 100; // Lottie uses percentages
           }
         }
-        
+
         keyframes.push({
           frame,
-          properties
+          properties,
         });
       }
     }
-    
+
     // Determine the component type based on layer type
     let component = 'div'; // default
     switch (layer.ty) {
-      case 0: // Shape layer
+      case 4: // Shape layer
         component = 'LottieShapeLayer';
         break;
       case 1: // Image layer
@@ -187,7 +190,7 @@ export class LottieToRemotionConverter {
       case 3: // Solid layer
         component = 'LottieSolidLayer';
         break;
-      case 4: // Null layer
+      case 0: // Null layer
         component = 'LottieNullLayer';
         break;
       case 5: // Text layer
@@ -196,38 +199,42 @@ export class LottieToRemotionConverter {
       default:
         component = 'LottieGenericLayer';
     }
-    
+
     return {
       component,
       props: {
         name: layer.nm,
         width,
         height,
-        layerType: layer.ty
+        layerType: layer.ty,
       },
       keyframes,
       durationInFrames,
-      fps
+      fps,
     };
   }
 
   /**
    * Gets the value of a Lottie property at a specific frame
    */
-  private static getValueAtFrame(property: LottieProperty, frame: number, startTime: number): number | number[] {
+  private static getValueAtFrame(
+    property: LottieProperty,
+    frame: number,
+    startTime: number
+  ): number | number[] {
     // If it's not animated, return the static value
     if (!property.a || property.a === 0) {
-      return Array.isArray(property.k) ? [...property.k as number[]] : property.k as number;
+      return Array.isArray(property.k) ? [...(property.k as number[])] : (property.k as number);
     }
-    
+
     // If it's animated, process keyframes
     if (Array.isArray(property.k) && property.k.length > 0 && typeof property.k[0] === 'object') {
       const keyframes = property.k as LottieKeyframe[];
-      
+
       // Find the keyframes that surround the current frame
       let startKeyframe: LottieKeyframe | null = null;
       let endKeyframe: LottieKeyframe | null = null;
-      
+
       for (let i = 0; i < keyframes.length - 1; i++) {
         if (frame + startTime >= keyframes[i].t && frame + startTime <= keyframes[i + 1].t) {
           startKeyframe = keyframes[i];
@@ -235,15 +242,15 @@ export class LottieToRemotionConverter {
           break;
         }
       }
-      
+
       // If we found surrounding keyframes, interpolate
       if (startKeyframe && endKeyframe && startKeyframe.s && endKeyframe.s) {
         const startFrame = startKeyframe.t - startTime;
         const endFrame = endKeyframe.t - startTime;
-        
+
         if (frame >= startFrame && frame <= endFrame) {
           const progress = (frame - startFrame) / (endFrame - startFrame);
-          
+
           // Linear interpolation for simplicity (could be enhanced with bezier curves)
           if (Array.isArray(startKeyframe.s) && Array.isArray(endKeyframe.s)) {
             const result: number[] = [];
@@ -255,21 +262,21 @@ export class LottieToRemotionConverter {
             return startKeyframe.s + (endKeyframe.s - startKeyframe.s) * progress;
           }
         }
-        
+
         // If frame is after the last keyframe, return the last value
         if (frame > endFrame) {
           return Array.isArray(endKeyframe.s) ? [...endKeyframe.s] : endKeyframe.s;
         }
       }
-      
+
       // If no surrounding keyframes found, return the first keyframe value
       if (keyframes[0] && keyframes[0].s) {
         return Array.isArray(keyframes[0].s) ? [...keyframes[0].s] : keyframes[0].s;
       }
     }
-    
+
     // Fallback to static value
-    return Array.isArray(property.k) ? [...property.k as number[]] : property.k as number;
+    return Array.isArray(property.k) ? [...(property.k as number[])] : (property.k as number);
   }
 
   /**
@@ -278,11 +285,11 @@ export class LottieToRemotionConverter {
   static generateRemotionCode(animations: RemotionAnimation[]): string {
     let code = `import React from 'react';\n`;
     code += `import { useCurrentFrame, useVideoConfig, interpolate } from 'remotion';\n\n`;
-    
+
     code += `export const LottieAnimation: React.FC = () => {\n`;
     code += `  const frame = useCurrentFrame();\n`;
     code += `  const { fps } = useVideoConfig();\n\n`;
-    
+
     // Generate code for each animation
     for (let i = 0; i < animations.length; i++) {
       const anim = animations[i];
@@ -319,10 +326,10 @@ export class LottieToRemotionConverter {
       code += `    return currentProps;\n`;
       code += `  })();\n\n`;
     }
-    
+
     code += `  return (\n`;
     code += `    <div style={{ position: 'relative', width: '100%', height: '100%' }}>\n`;
-    
+
     // Add elements for each animation
     for (let i = 0; i < animations.length; i++) {
       code += `      <div\n`;
@@ -339,11 +346,11 @@ export class LottieToRemotionConverter {
       code += `        <div>Layer {i}</div>\n`;
       code += `      </div>\n`;
     }
-    
+
     code += `    </div>\n`;
     code += `  );\n`;
     code += `};\n`;
-    
+
     return code;
   }
 }

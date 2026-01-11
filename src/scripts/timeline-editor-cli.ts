@@ -17,12 +17,12 @@ program
   .option('-n, --name <name>', 'Name of the timeline', 'new-timeline')
   .action(async (options) => {
     const { output, name } = options;
-    
+
     // Create output directory if it doesn't exist
     if (!fs.existsSync(output)) {
       fs.mkdirSync(output, { recursive: true });
     }
-    
+
     // Create a basic timeline configuration
     const timelineConfig = {
       name,
@@ -38,24 +38,24 @@ program
               id: 'kf-start',
               time: 0,
               properties: { x: 0, y: 0 },
-              label: 'Start Position'
+              label: 'Start Position',
             },
             {
               id: 'kf-end',
               time: 90, // 3 seconds in at 30fps
               properties: { x: 100, y: 50 },
-              label: 'End Position'
-            }
-          ]
-        }
+              label: 'End Position',
+            },
+          ],
+        },
       ],
       createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      updatedAt: new Date().toISOString(),
     };
-    
+
     const filePath = path.join(output, `${name}.json`);
     fs.writeFileSync(filePath, JSON.stringify(timelineConfig, null, 2));
-    
+
     console.log(`✓ Created new timeline configuration: ${filePath}`);
   });
 
@@ -67,7 +67,9 @@ program
   .option('-o, --output <path>', 'Output path for the timeline file', './timelines')
   .action(async (options) => {
     console.log('Import timeline functionality coming soon...');
-    console.log('This feature will analyze existing animations and create timeline configurations.');
+    console.log(
+      'This feature will analyze existing animations and create timeline configurations.'
+    );
   });
 
 program

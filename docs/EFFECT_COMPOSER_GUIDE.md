@@ -23,17 +23,21 @@ npm install @react-three/postprocessing postprocessing
 ## Components
 
 ### EffectComposerPipeline
+
 The main component that combines all effects. Use this to apply multiple effects simultaneously.
 
 ### SceneEffectManager
+
 A high-level component that manages effects for entire scenes with preset options.
 
 ### Individual Effect Components
+
 - `BloomEffect` - Just the bloom effect
 - `DepthOfFieldEffect` - Just the depth of field effect
 - `ChromaticAberrationEffect` - Just the chromatic aberration effect
 
 ### Animated Effect Components
+
 - `AnimatedBloomEffect` - Bloom effect that changes over time
 - `AnimatedDepthOfFieldEffect` - Depth of field that changes over time
 - `AnimatedChromaticAberrationEffect` - Chromatic aberration that changes over time
@@ -68,17 +72,17 @@ const MyScene: React.FC = () => {
           enabled: true,
           intensity: 1.0,
           radius: 0.5,
-          threshold: 0.8
+          threshold: 0.8,
         },
         depthOfField: {
           enabled: true,
           focusDistance: 0.5,
           focalLength: 0.02,
-          bokehScale: 2.0
+          bokehScale: 2.0,
         },
         chromaticAberration: {
-          enabled: false
-        }
+          enabled: false,
+        },
       }}
     >
       {/* Your scene content */}
@@ -94,18 +98,8 @@ import { BloomEffect, DepthOfFieldEffect } from '../effects';
 
 const MyScene: React.FC = () => {
   return (
-    <BloomEffect 
-      enabled={true} 
-      intensity={1.2} 
-      radius={0.7} 
-      threshold={0.6}
-    >
-      <DepthOfFieldEffect
-        enabled={true}
-        focusDistance={0.3}
-        focalLength={0.025}
-        bokehScale={1.5}
-      >
+    <BloomEffect enabled={true} intensity={1.2} radius={0.7} threshold={0.6}>
+      <DepthOfFieldEffect enabled={true} focusDistance={0.3} focalLength={0.025} bokehScale={1.5}>
         {/* Your scene content */}
       </DepthOfFieldEffect>
     </BloomEffect>
@@ -148,6 +142,7 @@ The system includes several pre-configured effect presets:
 ## Configuration Options
 
 ### EffectConfig Interface
+
 - `enabled` (boolean): Whether the effect is active
 - `intensity` (number): Strength of the effect (default: 1.0)
 - `radius` (number): Size parameter for bloom (default: 0.5)
@@ -158,7 +153,9 @@ The system includes several pre-configured effect presets:
 - `aberrationOffset` (number): Offset for chromatic aberration (default: 0.01)
 
 ### AnimatedEffectConfig Interface
+
 Extends EffectConfig with:
+
 - `animate` (boolean): Whether to animate the effect
 - `animationDuration` (number): Duration of the animation in seconds (default: 2)
 - `animationStartFrame` (number): Frame to start animation (default: 0)
@@ -188,7 +185,7 @@ const ThreeScene: React.FC = () => {
         <boxGeometry />
         <meshStandardMaterial color="hotpink" />
       </mesh>
-      
+
       {/* Effects applied to the entire canvas */}
       <EffectComposerPipeline
         bloom={{ enabled: true, intensity: 0.8 }}
@@ -210,17 +207,20 @@ const ThreeScene: React.FC = () => {
 ## Troubleshooting
 
 ### Effects Not Appearing
+
 - Ensure required dependencies are installed
 - Check that the scene has sufficient contrast/brightness for bloom
 - Verify the camera is properly configured for depth of field
 
 ### Performance Issues
+
 - Reduce effect intensity
 - Use fewer simultaneous effects
 - Consider lowering resolution for complex effects
 - Use static effects instead of animated ones when possible
 
 ### Compatibility Issues
+
 - Effects require WebGL 2.0 support
 - Some effects may not work in all browsers
 - Ensure Three.js and React Three Fiber are properly configured

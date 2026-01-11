@@ -22,7 +22,7 @@ import { usePerformanceMonitor } from '../hooks/usePerformanceMonitor';
 const MyAnimation: React.FC = () => {
   // Monitor performance for this animation
   usePerformanceMonitor();
-  
+
   // Your animation code here
   return <div>...</div>;
 };
@@ -37,15 +37,12 @@ import { useExpensiveOperationMonitor } from '../hooks/usePerformanceMonitor';
 
 const MyComplexAnimation: React.FC = () => {
   const frame = useCurrentFrame();
-  
+
   // Monitor performance of expensive operations
-  useExpensiveOperationMonitor(
-    'Particle Updates',
-    () => {
-      // Expensive operation code here
-    }
-  );
-  
+  useExpensiveOperationMonitor('Particle Updates', () => {
+    // Expensive operation code here
+  });
+
   // Your animation code here
   return <div>...</div>;
 };
@@ -64,6 +61,7 @@ This will generate a performance report showing metrics like average render time
 ### Performance Thresholds
 
 By default, the system uses these performance thresholds:
+
 - Maximum render time per frame: 33ms (~30fps)
 - Minimum acceptable FPS: 25fps
 - Sample size for FPS calculation: 10 frames
@@ -73,8 +71,8 @@ You can customize these thresholds when calling the hooks:
 ```tsx
 usePerformanceMonitor({
   maxRenderTime: 25, // 25ms per frame
-  minFps: 30,        // Minimum 30fps
-  sampleSize: 20     // Average over 20 frames
+  minFps: 30, // Minimum 30fps
+  sampleSize: 20, // Average over 20 frames
 });
 ```
 

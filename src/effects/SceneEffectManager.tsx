@@ -1,16 +1,12 @@
 import React, { useMemo } from 'react';
-import { 
-  EffectComposerPipeline, 
-  AnimatedBloomEffect, 
-  AnimatedDepthOfFieldEffect, 
+import {
+  EffectComposerPipeline,
+  AnimatedBloomEffect,
+  AnimatedDepthOfFieldEffect,
   AnimatedChromaticAberrationEffect,
-  EffectConfig
+  EffectConfig,
 } from './EffectComposerPipeline';
-import { 
-  getEffectPreset, 
-  EffectPreset, 
-  PresetEffectConfig 
-} from './EffectPresets';
+import { getEffectPreset, EffectPreset, PresetEffectConfig } from './EffectPresets';
 
 export interface SceneEffectManagerProps {
   children: React.ReactNode;
@@ -29,19 +25,19 @@ export const SceneEffectManager: React.FC<SceneEffectManagerProps> = ({
   preset,
   customEffects,
   animate = false,
-  animationDuration = 2
+  animationDuration = 2,
 }) => {
   // Determine effect configuration based on preset or custom effects
   const effectConfig = useMemo(() => {
     if (preset) {
       return getEffectPreset(preset);
     }
-    
+
     // If no preset, use custom effects or default to disabled
     return {
       bloom: customEffects?.bloom || { enabled: false },
       depthOfField: customEffects?.depthOfField || { enabled: false },
-      chromaticAberration: customEffects?.chromaticAberration || { enabled: false }
+      chromaticAberration: customEffects?.chromaticAberration || { enabled: false },
     };
   }, [preset, customEffects]);
 
@@ -84,14 +80,14 @@ export const SceneEffectManager: React.FC<SceneEffectManagerProps> = ({
 // Hook for applying effects programmatically
 export const useSceneEffects = (config: PresetEffectConfig) => {
   const { preset, animate, animationDuration } = config;
-  
+
   // This hook would typically return effect configuration
   // that can be used in other components
   return useMemo(() => {
     if (preset) {
       return getEffectPreset(preset);
     }
-    
+
     return config;
   }, [config, preset]);
 };
@@ -106,10 +102,7 @@ export interface ObjectEffectWrapperProps {
   };
 }
 
-export const ObjectEffectWrapper: React.FC<ObjectEffectWrapperProps> = ({
-  children,
-  effects
-}) => {
+export const ObjectEffectWrapper: React.FC<ObjectEffectWrapperProps> = ({ children, effects }) => {
   // This would wrap a specific object with effects
   // For now, we'll just return the children
   // In a real implementation, this would apply effects to a specific object
@@ -130,6 +123,6 @@ export const createEffectConfig = (
     focalLength: 0.025,
     bokehScale: 1.5,
     aberrationOffset: 0.01,
-    ...overrides
+    ...overrides,
   };
 };

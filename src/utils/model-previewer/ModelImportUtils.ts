@@ -20,47 +20,45 @@ export interface ModelImportResult {
 /**
  * Utility function to safely import and preview 3D models before using them in Remotion
  */
-export async function importModelForRemotion(options: ModelImportOptions): Promise<ModelImportResult> {
+export async function importModelForRemotion(
+  options: ModelImportOptions
+): Promise<ModelImportResult> {
   const previewer = new ModelPreviewer();
   const errors: string[] = [];
-  
+
   try {
     // First, analyze the model to ensure it's valid
     const modelInfo = await previewer.analyzeModel(options.modelPath);
-    
+
     if (!modelInfo.isValid) {
       return {
         success: false,
-        errors: modelInfo.errors || ['Model is invalid']
+        errors: modelInfo.errors || ['Model is invalid'],
       };
     }
-    
+
     // Generate a preview if requested
     let previewPath: string | undefined;
     if (options.generatePreview) {
-      const outputPreviewPath = options.previewPath || 
-        `./previews/${modelInfo.name}_preview.png`;
-      
-      previewPath = await previewer.generateThumbnail(
-        options.modelPath,
-        outputPreviewPath
-      );
+      const outputPreviewPath = options.previewPath || `./previews/${modelInfo.name}_preview.png`;
+
+      previewPath = await previewer.generateThumbnail(options.modelPath, outputPreviewPath);
     }
-    
+
     // Generate Remotion-compatible code for the model
     const remotionCode = generateRemotionModelCode(modelInfo, options);
-    
+
     return {
       success: true,
       modelInfo,
       previewPath,
-      remotionCode
+      remotionCode,
     };
   } catch (error) {
     errors.push(error.message);
     return {
       success: false,
-      errors
+      errors,
     };
   } finally {
     previewer.dispose();
@@ -73,7 +71,7 @@ export async function importModelForRemotion(options: ModelImportOptions): Promi
 function generateRemotionModelCode(modelInfo: ModelInfo, options: ModelImportOptions): string {
   // This would generate actual Remotion code to load and display the model
   // For now, we'll return a template
-  
+
   return `
 // Generated Remotion code for ${modelInfo.name}
 import React, { useRef, useEffect } from 'react';
@@ -105,10 +103,12 @@ export const ${modelInfo.name}Scene: React.FC = () => {
 /**
  * Validates multiple models at once
  */
-export async function validateModels(modelPaths: string[]): Promise<Array<{ path: string; valid: boolean; info?: ModelInfo; error?: string }>> {
+export async function validateModels(
+  modelPaths: string[]
+): Promise<Array<{ path: string; valid: boolean; info?: ModelInfo; error?: string }>> {
   const previewer = new ModelPreviewer();
   const results = [];
-  
+
   try {
     for (const modelPath of modelPaths) {
       try {
@@ -117,20 +117,20 @@ export async function validateModels(modelPaths: string[]): Promise<Array<{ path
           path: modelPath,
           valid: info.isValid,
           info: info.isValid ? info : undefined,
-          error: info.isValid ? undefined : (info.errors?.join(', ') || 'Unknown error')
+          error: info.isValid ? undefined : info.errors?.join(', ') || 'Unknown error',
         });
       } catch (error) {
         results.push({
           path: modelPath,
           valid: false,
-          error: error.message
+          error: error.message,
         });
       }
     }
   } finally {
     previewer.dispose();
   }
-  
+
   return results;
 }
 
@@ -147,7 +147,7 @@ export async function getModelsSummary(modelPaths: string[]): Promise<{
   const previewer = new ModelPreviewer();
   const models: ModelInfo[] = [];
   let totalSize = 0;
-  
+
   try {
     for (const modelPath of modelPaths) {
       try {
@@ -164,21 +164,21 @@ export async function getModelsSummary(modelPaths: string[]): Promise<{
           format: '',
           size: 0,
           isValid: false,
-          errors: [error.message]
+          errors: [error.message],
         });
       }
     }
   } finally {
     previewer.dispose();
   }
-  
-  const validModels = models.filter(m => m.isValid);
-  
+
+  const validModels = models.filter((m) => m.isValid);
+
   return {
     total: models.length,
     valid: validModels.length,
     invalid: models.length - validModels.length,
     totalSize,
-    models
+    models,
   };
 }

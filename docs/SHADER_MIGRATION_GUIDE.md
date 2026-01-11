@@ -23,8 +23,8 @@ import { ShaderMigrator, migrateShaders } from '../src/migration/shader-migrator
 
 // Create a new shader migrator instance
 const shaderMigrator = new ShaderMigrator({
-  target: 'remotion-three',  // Target platform
-  precision: 'medium',       // Precision for floating-point operations
+  target: 'remotion-three', // Target platform
+  precision: 'medium', // Precision for floating-point operations
 });
 
 // Migrate a single file
@@ -35,8 +35,8 @@ const result = await shaderMigrator.migrateFile(
 
 // Or use the convenience function
 const result = await migrateShaders(
-  './src/shaders/',           // Input directory
-  './src/migrated-shaders/',  // Output directory
+  './src/shaders/', // Input directory
+  './src/migrated-shaders/', // Output directory
   { target: 'remotion-three' }
 );
 ```

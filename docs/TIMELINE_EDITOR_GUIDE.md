@@ -14,16 +14,20 @@ The Timeline Editor is a visual tool for adjusting keyframes and sequence durati
 ## Components
 
 ### TimelineEditor
+
 The main visual component that displays the timeline interface with tracks and keyframes.
 
 ### useTimelineEditor
+
 Custom hook that manages the state and logic for the timeline editor, including:
+
 - Track management (add, update, delete)
 - Keyframe management (add, update, delete)
 - Playback controls (play, pause, seek)
 - Value interpolation between keyframes
 
 ### TimelineEditorContext
+
 Context provider that makes timeline editor functionality available throughout the component tree.
 
 ## Usage
@@ -37,16 +41,12 @@ import { TimelineEditor } from './TimelineEditor';
 const MyAnimation = () => {
   const { fps, durationInFrames } = useVideoConfig();
   const { tracks } = useTimelineEditorContext();
-  
+
   return (
     <TimelineEditorProvider durationInFrames={durationInFrames} fps={fps}>
       <div>
         {/* Your animated content */}
-        <TimelineEditor
-          tracks={tracks}
-          durationInFrames={durationInFrames}
-          fps={fps}
-        />
+        <TimelineEditor tracks={tracks} durationInFrames={durationInFrames} fps={fps} />
       </div>
     </TimelineEditorProvider>
   );
@@ -69,12 +69,14 @@ const opacity = values['track-2_opacity'];
 ## API
 
 ### TimelineEditor Props
+
 - `tracks`: Array of timeline tracks to display
 - `onTracksChange`: Callback when tracks are modified
 - `durationInFrames`: Total duration of the animation in frames
 - `fps`: Frames per second of the animation
 
 ### Timeline Track Structure
+
 ```ts
 interface TimelineTrack {
   id: string;
@@ -85,6 +87,7 @@ interface TimelineTrack {
 ```
 
 ### Keyframe Structure
+
 ```ts
 interface Keyframe {
   id: string;

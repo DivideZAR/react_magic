@@ -16,6 +16,7 @@
 Based on the TODO.md roadmap, here's the current status of the React Magic project:
 
 ### 🏆 Phase 1: Foundation & Core Features (Completed)
+
 - ✅ **Migration Tool**: Fully functional AST transformer for React Spring, Framer Motion, and GSAP.
 - ✅ **2D Animations**: Basic library (Hello World, Spinning Square, Fade In) with 100% test coverage.
 - ✅ **3D Animations**: R3F integration (Cube, Sphere, Text) with 100% test coverage.
@@ -26,6 +27,7 @@ Based on the TODO.md roadmap, here's the current status of the React Magic proje
 - ✅ **Documentation**: Comprehensive User Guide and Migration Guide.
 
 ### 🚀 Phase 2: Advanced Capabilities (Current Focus)
+
 - ✅ **Framer Motion Variants**: Implemented basic AST analysis for variant objects.
 - ✅ **GSAP Timelines**: Added support for `.timeline()`, `.to()`, `.from()` chains and labels.
 - ✅ **Complex React Spring Hooks**: Support for `useSprings`, `useTrail` (partial/MVP).
@@ -39,6 +41,7 @@ Based on the TODO.md roadmap, here's the current status of the React Magic proje
 - 🔄 **Advanced Examples**: Creating a gallery of migrated high-fidelity animations.
 
 ### 🔮 Phase 3: Professional Studio Tools (Future)
+
 - 📅 **Animation Timeline Editor**: A visual tool to adjust keyframes and sequence duration without code.
 - 📅 **Real-time Scrubbing**: Enhanced preview with frame-by-frame scrubbing performance improvements.
 - 📅 **Model Previewer**: Standalone CLI tool to preview 3D assets before importing them into compositions.

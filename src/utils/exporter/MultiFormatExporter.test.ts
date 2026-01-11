@@ -1,16 +1,26 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { MultiFormatExporter, ExportOptions } from '../MultiFormatExporter';
+import { MultiFormatExporter, ExportOptions } from './MultiFormatExporter';
 
 // Mock Three.js
 vi.mock('three', async () => {
   const actual = await import('three');
+
+  class MockScene {
+    children: any[] = [];
+    traverse = vi.fn();
+    clone = vi.fn().mockImplementation(() => ({
+      traverse: vi.fn(),
+      children: [],
+      add: vi.fn(),
+      remove: vi.fn(),
+    }));
+    add = vi.fn();
+    remove = vi.fn();
+  }
+
   return {
     ...actual,
-    Scene: class Scene {
-      children: any[] = [];
-      traverse = vi.fn();
-      clone = vi.fn().mockReturnValue(new Scene());
-    },
+    Scene: MockScene,
     Camera: class Camera {},
     Object3D: class Object3D {
       visible = true;
@@ -25,13 +35,13 @@ vi.mock('three/addons/exporters/GLTFExporter.js', () => ({
       // Simulate successful export
       setTimeout(() => onDone(new ArrayBuffer(1024)), 0);
     });
-  }
+  },
 }));
 
 vi.mock('three/addons/exporters/OBJExporter.js', () => ({
   OBJExporter: class {
     parse = vi.fn().mockReturnValue('mock obj content');
-  }
+  },
 }));
 
 describe('MultiFormatExporter', () => {
@@ -56,14 +66,14 @@ describe('MultiFormatExporter', () => {
     const options: ExportOptions = {
       format: 'glb',
       frame: 30,
-      includeAnimations: false
+      includeAnimations: false,
     };
 
     const result = await exporter.exportScene({
       scene: mockScene,
       camera: mockCamera,
       frame: 30,
-      options
+      options,
     });
 
     expect(result.success).toBe(true);
@@ -79,14 +89,14 @@ describe('MultiFormatExporter', () => {
     const options: ExportOptions = {
       format: 'gltf',
       frame: 60,
-      includeAnimations: true
+      includeAnimations: true,
     };
 
     const result = await exporter.exportScene({
       scene: mockScene,
       camera: mockCamera,
       frame: 60,
-      options
+      options,
     });
 
     expect(result.success).toBe(true);
@@ -101,15 +111,20 @@ describe('MultiFormatExporter', () => {
     const options: ExportOptions = {
       format: 'obj',
       frame: 45,
-      onlyVisible: true
+      onlyVisible: true,
     };
 
     const result = await exporter.exportScene({
       scene: mockScene,
       camera: mockCamera,
       frame: 45,
-      options
+      options,
     });
+
+    if (!result.success) {
+      console.error('Export failed:', result.errors);
+      throw new Error(`Export failed: ${result.errors?.join(', ')}`);
+    }
 
     expect(result.success).toBe(true);
     expect(result.format).toBe('obj');
@@ -130,14 +145,14 @@ describe('MultiFormatExporter', () => {
     const options: ExportOptions = {
       format: 'glb',
       frame: 10,
-      includeAnimations: false
+      includeAnimations: false,
     };
 
     const result = await failingExporter.exportScene({
       scene: mockScene,
       camera: mockCamera,
       frame: 10,
-      options
+      options,
     });
 
     expect(result.success).toBe(false);
@@ -154,14 +169,14 @@ describe('MultiFormatExporter', () => {
   });
 
   it('should prepare scene for export respecting visibility option', () => {
-    const mockScene: any = { 
-      clone: vi.fn().mockReturnValue({ traverse: vi.fn() }) 
+    const mockScene: any = {
+      clone: vi.fn().mockReturnValue({ traverse: vi.fn() }),
     };
 
     const options: ExportOptions = {
       format: 'obj',
       frame: 0,
-      onlyVisible: true
+      onlyVisible: true,
     };
 
     // This should not throw an error

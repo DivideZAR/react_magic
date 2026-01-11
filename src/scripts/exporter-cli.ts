@@ -25,23 +25,24 @@ program
     try {
       const frame = parseInt(options.frame);
       const format = options.format as 'gltf' | 'glb' | 'obj';
-      
+
       // Determine output path
-      const outputPath = options.output || 
+      const outputPath =
+        options.output ||
         path.join(
-          path.dirname(inputFile), 
+          path.dirname(inputFile),
           `${path.basename(inputFile, path.extname(inputFile))}_frame${frame}${MultiFormatExporter.getFileExtension(format)}`
         );
-      
+
       console.log(`Exporting frame ${frame} to ${format.toUpperCase()} format...`);
       console.log(`Input: ${inputFile}`);
       console.log(`Output: ${outputPath}`);
-      
+
       // Note: In a real implementation, we would load the scene from the input file
       // For now, we'll just show the intended functionality
       console.log('This would export the 3D scene at the specified frame');
       console.log('In a real implementation, this would require access to the Three.js scene data');
-      
+
       // Create a mock result
       const mockResult = {
         success: true,
@@ -49,7 +50,7 @@ program
         frame,
         fileSize: 1024000, // 1MB mock size
       };
-      
+
       console.log(`✓ Export completed successfully!`);
       console.log(`✓ Format: ${format.toUpperCase()}`);
       console.log(`✓ Frame: ${frame}`);
@@ -79,22 +80,22 @@ program
       const interval = parseInt(options.interval);
       const format = options.format as 'gltf' | 'glb' | 'obj';
       const outputDir = options.outputDir || './exports';
-      
+
       // Create output directory if it doesn't exist
       await fs.mkdir(outputDir, { recursive: true });
-      
+
       console.log(`Batch exporting frames ${startFrame} to ${endFrame} at interval ${interval}...`);
       console.log(`Format: ${format.toUpperCase()}`);
       console.log(`Output directory: ${outputDir}`);
-      
+
       // Calculate which frames to export
       const framesToExport = [];
       for (let i = startFrame; i <= endFrame; i += interval) {
         framesToExport.push(i);
       }
-      
+
       console.log(`Exporting ${framesToExport.length} frames...`);
-      
+
       // In a real implementation, we would export each frame
       // For now, we'll simulate the process
       for (const frame of framesToExport) {
@@ -102,15 +103,15 @@ program
           outputDir,
           `${path.basename(inputFile, path.extname(inputFile))}_frame${frame}${MultiFormatExporter.getFileExtension(format)}`
         );
-        
+
         console.log(`  Exporting frame ${frame} to ${outputPath}...`);
-        
+
         // Mock export operation
-        await new Promise(resolve => setTimeout(resolve, 100)); // Simulate processing time
-        
+        await new Promise((resolve) => setTimeout(resolve, 100)); // Simulate processing time
+
         console.log(`  ✓ Frame ${frame} exported`);
       }
-      
+
       console.log(`\n✓ Batch export completed successfully!`);
       console.log(`✓ Total frames exported: ${framesToExport.length}`);
       console.log(`✓ Output directory: ${outputDir}`);
@@ -130,20 +131,21 @@ program
   .action(async (inputFile, options) => {
     try {
       const format = options.format as 'gltf' | 'glb' | 'obj';
-      const outputPath = options.output || 
+      const outputPath =
+        options.output ||
         path.join(
-          path.dirname(inputFile), 
+          path.dirname(inputFile),
           `${path.basename(inputFile, path.extname(inputFile))}_converted${MultiFormatExporter.getFileExtension(format)}`
         );
-      
+
       console.log(`Converting ${inputFile} to ${format.toUpperCase()} format...`);
       console.log(`Output: ${outputPath}`);
-      
+
       // Note: In a real implementation, we would load and convert the 3D file
       // For now, we'll just show the intended functionality
       console.log('This would convert between 3D formats');
       console.log('In a real implementation, this would require loading the 3D model data');
-      
+
       console.log(`✓ Conversion completed successfully!`);
     } catch (error) {
       console.error(`Error during conversion: ${error.message}`);
@@ -160,13 +162,13 @@ program
   .action(async (inputFile, options) => {
     try {
       const stats = await fs.stat(inputFile);
-      
+
       console.log(`File: ${path.basename(inputFile)}`);
       console.log(`Path: ${inputFile}`);
       console.log(`Size: ${(stats.size / 1024 / 1024).toFixed(2)} MB`);
       console.log(`Format: ${path.extname(inputFile).toUpperCase()}`);
       console.log(`Last Modified: ${stats.mtime.toLocaleString()}`);
-      
+
       if (options.detailed) {
         console.log('\nDetailed Information:');
         console.log(`  Inode: ${stats.ino}`);

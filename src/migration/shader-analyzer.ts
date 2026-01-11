@@ -19,7 +19,10 @@ export interface ShaderDetectionResult {
 /**
  * Analyzes a source file for shader code and potential migration needs
  */
-export const analyzeShadersInFile = (filePath: string, sourceCode: string): ShaderDetectionResult => {
+export const analyzeShadersInFile = (
+  filePath: string,
+  sourceCode: string
+): ShaderDetectionResult => {
   const sourceFile = ts.createSourceFile(filePath, sourceCode, ts.ScriptTarget.Latest, true);
   const shaderLocations: Array<{
     code: string;
@@ -30,9 +33,9 @@ export const analyzeShadersInFile = (filePath: string, sourceCode: string): Shad
     };
     analysis: ShaderAnalysisResult;
   }> = [];
-  
+
   const shaderBlocks = extractShaderCodeBlocks(sourceFile, sourceCode);
-  
+
   for (const block of shaderBlocks) {
     const analysis = analyzeShader(block.code);
     shaderLocations.push({
@@ -45,13 +48,13 @@ export const analyzeShadersInFile = (filePath: string, sourceCode: string): Shad
       analysis,
     });
   }
-  
+
   const hasShaders = shaderLocations.length > 0;
-  const requiresShaderMigration = hasShaders && (
-    shaderLocations.some(location => location.analysis.compatibilityIssues.length > 0) ||
-    shaderLocations.some(location => location.analysis.uniforms.length > 0) // If there are uniforms, migration is likely needed
-  );
-  
+  const requiresShaderMigration =
+    hasShaders &&
+    (shaderLocations.some((location) => location.analysis.compatibilityIssues.length > 0) ||
+      shaderLocations.some((location) => location.analysis.uniforms.length > 0)); // If there are uniforms, migration is likely needed
+
   return {
     hasShaders,
     shaderLocations,
@@ -62,25 +65,28 @@ export const analyzeShadersInFile = (filePath: string, sourceCode: string): Shad
 /**
  * Extracts shader code blocks from a TypeScript source file
  */
-const extractShaderCodeBlocks = (sourceFile: ts.SourceFile, sourceCode: string): Array<{
+const extractShaderCodeBlocks = (
+  sourceFile: ts.SourceFile,
+  sourceCode: string
+): Array<{
   code: string;
   line: number;
   column: number;
 }> => {
   const shaderBlocks: Array<{ code: string; line: number; column: number }> = [];
-  
+
   const visit = (node: ts.Node): void => {
     // Look for object literals with shader properties
     if (ts.isObjectLiteralExpression(node)) {
-      node.properties.forEach(prop => {
+      node.properties.forEach((prop) => {
         if (ts.isPropertyAssignment(prop)) {
           const propName = prop.name.getText(sourceFile);
-          
+
           // Check if this is a shader property
           if (['vertexShader', 'fragmentShader', 'shader'].includes(propName)) {
             if (ts.isStringLiteral(prop.initializer) || ts.isTemplateExpression(prop.initializer)) {
               let shaderCode = '';
-              
+
               if (ts.isStringLiteral(prop.initializer)) {
                 shaderCode = prop.initializer.text;
               } else if (ts.isTemplateExpression(prop.initializer)) {
@@ -89,7 +95,7 @@ const extractShaderCodeBlocks = (sourceFile: ts.SourceFile, sourceCode: string):
                 // Remove template expression markers
                 shaderCode = shaderCode.replace(/^`|`$/g, '');
               }
-              
+
               // Verify this looks like shader code
               if (looksLikeShaderCode(shaderCode)) {
                 const startPos = sourceFile.getLineAndCharacterOfPosition(prop.getStart());
@@ -104,19 +110,22 @@ const extractShaderCodeBlocks = (sourceFile: ts.SourceFile, sourceCode: string):
         }
       });
     }
-    
+
     // Look for variable assignments that might contain shaders
     if (ts.isVariableDeclaration(node)) {
-      if (node.initializer && (ts.isStringLiteral(node.initializer) || ts.isTemplateExpression(node.initializer))) {
+      if (
+        node.initializer &&
+        (ts.isStringLiteral(node.initializer) || ts.isTemplateExpression(node.initializer))
+      ) {
         let shaderCode = '';
-        
+
         if (ts.isStringLiteral(node.initializer)) {
           shaderCode = node.initializer.text;
         } else if (ts.isTemplateExpression(node.initializer)) {
           shaderCode = node.initializer.getText(sourceFile);
           shaderCode = shaderCode.replace(/^`|`$/g, '');
         }
-        
+
         // Check if the variable name suggests it's a shader
         const varName = node.name.getText(sourceFile);
         if (varName.toLowerCase().includes('shader') && looksLikeShaderCode(shaderCode)) {
@@ -129,10 +138,10 @@ const extractShaderCodeBlocks = (sourceFile: ts.SourceFile, sourceCode: string):
         }
       }
     }
-    
+
     ts.forEachChild(node, visit);
   };
-  
+
   visit(sourceFile);
   return shaderBlocks;
 };
@@ -142,15 +151,37 @@ const extractShaderCodeBlocks = (sourceFile: ts.SourceFile, sourceCode: string):
  */
 const looksLikeShaderCode = (code: string): boolean => {
   const glslKeywords = [
-    'uniform', 'attribute', 'varying', 'gl_Position', 'gl_FragColor',
-    'texture2D', 'texture', 'main', 'void', 'vec2', 'vec3', 'vec4',
-    'mat2', 'mat3', 'mat4', 'float', 'int', 'bool', 'sampler2D',
-    '#extension', '#define', '#ifdef', '#ifndef', '#endif', '#if', '#else'
+    'uniform',
+    'attribute',
+    'varying',
+    'gl_Position',
+    'gl_FragColor',
+    'texture2D',
+    'texture',
+    'main',
+    'void',
+    'vec2',
+    'vec3',
+    'vec4',
+    'mat2',
+    'mat3',
+    'mat4',
+    'float',
+    'int',
+    'bool',
+    'sampler2D',
+    '#extension',
+    '#define',
+    '#ifdef',
+    '#ifndef',
+    '#endif',
+    '#if',
+    '#else',
   ];
-  
+
   // Count how many GLSL keywords appear in the code
-  const foundKeywords = glslKeywords.filter(keyword => code.includes(keyword));
-  
+  const foundKeywords = glslKeywords.filter((keyword) => code.includes(keyword));
+
   // If at least 3 GLSL keywords are found, consider it a shader
   return foundKeywords.length >= 3;
 };
@@ -161,22 +192,24 @@ const looksLikeShaderCode = (code: string): boolean => {
 export const analyzeFileWithShaders = async (filePath: string): Promise<FileAnalysisResult> => {
   const fs = await import('fs');
   const sourceCode = fs.readFileSync(filePath, 'utf-8');
-  
+
   // Get the base analysis from the existing analyzer
   const { analyzeFile } = await import('./analyzer');
   const baseAnalysis = analyzeFile(filePath);
-  
+
   // Add shader-specific analysis
   const shaderAnalysis = analyzeShadersInFile(filePath, sourceCode);
-  
+
   // Combine the analyses
   return {
     ...baseAnalysis,
     warnings: [
       ...baseAnalysis.warnings,
-      ...(shaderAnalysis.requiresShaderMigration 
-        ? [`File contains shaders that may need migration: ${shaderAnalysis.shaderLocations.length} detected`] 
-        : [])
+      ...(shaderAnalysis.requiresShaderMigration
+        ? [
+            `File contains shaders that may need migration: ${shaderAnalysis.shaderLocations.length} detected`,
+          ]
+        : []),
     ],
   };
 };

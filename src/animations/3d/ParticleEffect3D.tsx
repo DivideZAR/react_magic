@@ -13,34 +13,31 @@ export const ParticleEffect3D: React.FC = () => {
   const sphereParticlesRef = React.useRef<THREE.Points | null>(null);
 
   // Monitor performance of particle updates
-  useExpensiveOperationMonitor(
-    'Particle Updates',
-    () => {
-      if (particlesRef.current) {
-        updateParticles(particlesRef.current, frame);
-      }
-
-      if (sphereParticlesRef.current) {
-        const positions = sphereParticlesRef.current.geometry.attributes.position
-          .array as Float32Array;
-        const count = positions.length / 3;
-        const time = frame * 0.02;
-
-        for (let i = 0; i < count; i++) {
-          const originalRadius = 3;
-          const pulse = Math.sin(time + i * 0.1) * 0.5;
-          const scale = 1 + pulse * 0.3;
-
-          positions[i * 3] *= scale;
-          positions[i * 3 + 1] *= scale;
-          positions[i * 3 + 2] *= scale;
-        }
-
-        sphereParticlesRef.current.geometry.attributes.position.needsUpdate = true;
-        sphereParticlesRef.current.rotation.y = frame * 0.01;
-      }
+  useExpensiveOperationMonitor('Particle Updates', () => {
+    if (particlesRef.current) {
+      updateParticles(particlesRef.current, frame);
     }
-  );
+
+    if (sphereParticlesRef.current) {
+      const positions = sphereParticlesRef.current.geometry.attributes.position
+        .array as Float32Array;
+      const count = positions.length / 3;
+      const time = frame * 0.02;
+
+      for (let i = 0; i < count; i++) {
+        const originalRadius = 3;
+        const pulse = Math.sin(time + i * 0.1) * 0.5;
+        const scale = 1 + pulse * 0.3;
+
+        positions[i * 3] *= scale;
+        positions[i * 3 + 1] *= scale;
+        positions[i * 3 + 2] *= scale;
+      }
+
+      sphereParticlesRef.current.geometry.attributes.position.needsUpdate = true;
+      sphereParticlesRef.current.rotation.y = frame * 0.01;
+    }
+  });
 
   React.useEffect(() => {
     // This effect is kept for any other non-performance-critical operations

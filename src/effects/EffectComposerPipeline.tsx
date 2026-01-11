@@ -1,7 +1,12 @@
 import React, { useMemo } from 'react';
 import { useCurrentFrame, useVideoConfig } from 'remotion';
 import { extend, useFrame, Object3DProps } from '@react-three/fiber';
-import { EffectComposer, Bloom, DepthOfField, ChromaticAberration } from '@react-three/postprocessing';
+import {
+  EffectComposer,
+  Bloom,
+  DepthOfField,
+  ChromaticAberration,
+} from '@react-three/postprocessing';
 import { BlendFunction } from 'postprocessing';
 import * as THREE from 'three';
 
@@ -29,35 +34,41 @@ export const EffectComposerPipeline: React.FC<EffectComposerProps> = ({
   bloom,
   depthOfField,
   chromaticAberration,
-  camera
+  camera,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
   // Memoize effect configurations to prevent unnecessary re-renders
-  const effectSettings = useMemo(() => ({
-    bloom: bloom?.enabled ? {
-      intensity: bloom.intensity ?? 1.0,
-      radius: bloom.radius ?? 0.5,
-      threshold: bloom.threshold ?? 0.8,
-      blendFunction: BlendFunction.ADD
-    } : null,
-    
-    depthOfField: depthOfField?.enabled ? {
-      focusDistance: depthOfField.focusDistance ?? 0,
-      focalLength: depthOfField.focalLength ?? 0.025,
-      bokehScale: depthOfField.bokehScale ?? 1.5,
-      blendFunction: BlendFunction.NORMAL
-    } : null,
-    
-    chromaticAberration: chromaticAberration?.enabled ? {
-      offset: new THREE.Vector2(
-        chromaticAberration.aberrationOffset ?? 0.01,
-        0
-      ),
-      blendFunction: BlendFunction.NORMAL
-    } : null
-  }), [bloom, depthOfField, chromaticAberration]);
+  const effectSettings = useMemo(
+    () => ({
+      bloom: bloom?.enabled
+        ? {
+            intensity: bloom.intensity ?? 1.0,
+            radius: bloom.radius ?? 0.5,
+            threshold: bloom.threshold ?? 0.8,
+            blendFunction: BlendFunction.ADD,
+          }
+        : null,
+
+      depthOfField: depthOfField?.enabled
+        ? {
+            focusDistance: depthOfField.focusDistance ?? 0,
+            focalLength: depthOfField.focalLength ?? 0.025,
+            bokehScale: depthOfField.bokehScale ?? 1.5,
+            blendFunction: BlendFunction.NORMAL,
+          }
+        : null,
+
+      chromaticAberration: chromaticAberration?.enabled
+        ? {
+            offset: new THREE.Vector2(chromaticAberration.aberrationOffset ?? 0.01, 0),
+            blendFunction: BlendFunction.NORMAL,
+          }
+        : null,
+    }),
+    [bloom, depthOfField, chromaticAberration]
+  );
 
   return (
     <>
@@ -71,7 +82,7 @@ export const EffectComposerPipeline: React.FC<EffectComposerProps> = ({
             blendFunction={effectSettings.bloom.blendFunction}
           />
         )}
-        
+
         {effectSettings.depthOfField && (
           <DepthOfField
             focusDistance={effectSettings.depthOfField.focusDistance}
@@ -80,7 +91,7 @@ export const EffectComposerPipeline: React.FC<EffectComposerProps> = ({
             blendFunction={effectSettings.depthOfField.blendFunction}
           />
         )}
-        
+
         {effectSettings.chromaticAberration && (
           <ChromaticAberration
             offset={effectSettings.chromaticAberration.offset}
@@ -98,10 +109,10 @@ export const BloomEffect: React.FC<EffectConfig & { children?: React.ReactNode }
   intensity = 1.0,
   radius = 0.5,
   threshold = 0.8,
-  children
+  children,
 }) => {
   if (!enabled) return <>{children}</>;
-  
+
   return (
     <>
       {children}
@@ -122,10 +133,10 @@ export const DepthOfFieldEffect: React.FC<EffectConfig & { children?: React.Reac
   focusDistance = 0,
   focalLength = 0.025,
   bokehScale = 1.5,
-  children
+  children,
 }) => {
   if (!enabled) return <>{children}</>;
-  
+
   return (
     <>
       {children}
@@ -144,10 +155,10 @@ export const DepthOfFieldEffect: React.FC<EffectConfig & { children?: React.Reac
 export const ChromaticAberrationEffect: React.FC<EffectConfig & { children?: React.ReactNode }> = ({
   enabled,
   aberrationOffset = 0.01,
-  children
+  children,
 }) => {
-  if (!enabled) return <>{children};
-  
+  if (!enabled) return <>{children}</>;
+
   return (
     <>
       {children}
@@ -169,7 +180,9 @@ export interface AnimatedEffectConfig extends EffectConfig {
   animationEndFrame?: number;
 }
 
-export const AnimatedBloomEffect: React.FC<AnimatedEffectConfig & { children?: React.ReactNode }> = ({
+export const AnimatedBloomEffect: React.FC<
+  AnimatedEffectConfig & { children?: React.ReactNode }
+> = ({
   enabled,
   intensity = 1.0,
   radius = 0.5,
@@ -178,29 +191,29 @@ export const AnimatedBloomEffect: React.FC<AnimatedEffectConfig & { children?: R
   animationDuration = 2,
   animationStartFrame = 0,
   animationEndFrame = 60,
-  children
+  children,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  
+
   // Calculate animated values if animation is enabled
   const animatedIntensity = useMemo(() => {
     if (!animate || !enabled) return intensity;
-    
+
     const startFrame = animationStartFrame;
     const endFrame = animationEndFrame;
     const durationFrames = animationDuration * fps;
-    
+
     if (frame < startFrame) return 0;
     if (frame > startFrame + durationFrames) return intensity;
-    
+
     // Calculate progress through animation
     const progress = Math.min(1, (frame - startFrame) / durationFrames);
     return intensity * progress;
   }, [frame, fps, animate, enabled, intensity, animationDuration, animationStartFrame]);
 
-  if (!enabled) return <>{children};
-  
+  if (!enabled) return <>{children}</>;
+
   return (
     <>
       {children}
@@ -216,7 +229,9 @@ export const AnimatedBloomEffect: React.FC<AnimatedEffectConfig & { children?: R
   );
 };
 
-export const AnimatedDepthOfFieldEffect: React.FC<AnimatedEffectConfig & { children?: React.ReactNode }> = ({
+export const AnimatedDepthOfFieldEffect: React.FC<
+  AnimatedEffectConfig & { children?: React.ReactNode }
+> = ({
   enabled,
   focusDistance = 0,
   focalLength = 0.025,
@@ -225,30 +240,30 @@ export const AnimatedDepthOfFieldEffect: React.FC<AnimatedEffectConfig & { child
   animationDuration = 2,
   animationStartFrame = 0,
   animationEndFrame = 60,
-  children
+  children,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  
+
   // Calculate animated values if animation is enabled
   const animatedFocusDistance = useMemo(() => {
     if (!animate || !enabled) return focusDistance;
-    
+
     // Example animation: focus distance changes over time
     // In a real implementation, this could follow a specific path or target
     const startFrame = animationStartFrame;
     const durationFrames = animationDuration * fps;
-    
+
     if (frame < startFrame) return focusDistance;
     if (frame > startFrame + durationFrames) return focusDistance + 5; // Example end value
-    
+
     // Calculate progress through animation
     const progress = Math.min(1, (frame - startFrame) / durationFrames);
-    return focusDistance + (5 * progress); // Animate from focusDistance to focusDistance + 5
+    return focusDistance + 5 * progress; // Animate from focusDistance to focusDistance + 5
   }, [frame, fps, animate, enabled, focusDistance, animationDuration, animationStartFrame]);
 
-  if (!enabled) return <>{children};
-  
+  if (!enabled) return <>{children}</>;
+
   return (
     <>
       {children}
@@ -264,36 +279,38 @@ export const AnimatedDepthOfFieldEffect: React.FC<AnimatedEffectConfig & { child
   );
 };
 
-export const AnimatedChromaticAberrationEffect: React.FC<AnimatedEffectConfig & { children?: React.ReactNode }> = ({
+export const AnimatedChromaticAberrationEffect: React.FC<
+  AnimatedEffectConfig & { children?: React.ReactNode }
+> = ({
   enabled,
   aberrationOffset = 0.01,
   animate = false,
   animationDuration = 2,
   animationStartFrame = 0,
   animationEndFrame = 60,
-  children
+  children,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  
+
   // Calculate animated values if animation is enabled
   const animatedOffset = useMemo(() => {
     if (!animate || !enabled) return aberrationOffset;
-    
+
     // Example animation: aberration offset changes over time
     const startFrame = animationStartFrame;
     const durationFrames = animationDuration * fps;
-    
+
     if (frame < startFrame) return 0;
     if (frame > startFrame + durationFrames) return aberrationOffset;
-    
+
     // Calculate progress through animation
     const progress = Math.min(1, (frame - startFrame) / durationFrames);
     return aberrationOffset * progress;
   }, [frame, fps, animate, enabled, aberrationOffset, animationDuration, animationStartFrame]);
 
-  if (!enabled) return <>{children};
-  
+  if (!enabled) return <>{children}</>;
+
   return (
     <>
       {children}

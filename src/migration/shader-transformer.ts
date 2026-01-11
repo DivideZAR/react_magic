@@ -36,7 +36,7 @@ export class ShaderASTTransformer {
   transform(): TransformationResult {
     // Look for shader-related code patterns in the source
     const shaderCodeBlocks = this.extractShaderCodeBlocks();
-    
+
     if (shaderCodeBlocks.length === 0) {
       // If no shaders found, return original code unchanged
       return {
@@ -49,22 +49,24 @@ export class ShaderASTTransformer {
 
     // Process each shader code block
     let transformedCode = this.sourceFile.getFullText();
-    
+
     for (const shaderBlock of shaderCodeBlocks) {
       try {
         const migrationResult = this.shaderAssistant.migrate(shaderBlock.code);
-        
+
         if (migrationResult.success) {
           // Replace the original shader code with the migrated version
           transformedCode = transformedCode.replace(shaderBlock.code, migrationResult.migratedCode);
-          
+
           if (migrationResult.warnings.length > 0) {
             this.warnings.push(...migrationResult.warnings);
           }
-          
+
           this.changes.push(`Migrated shader in ${shaderBlock.location}`);
         } else {
-          this.warnings.push(`Failed to migrate shader in ${shaderBlock.location}: ${migrationResult.warnings.join(', ')}`);
+          this.warnings.push(
+            `Failed to migrate shader in ${shaderBlock.location}: ${migrationResult.warnings.join(', ')}`
+          );
         }
       } catch (error) {
         this.warnings.push(`Error migrating shader in ${shaderBlock.location}: ${error}`);
@@ -90,7 +92,7 @@ export class ShaderASTTransformer {
     // Look for shader code in template literals assigned to shader properties
     const shaderRegex = /(vertexShader|fragmentShader|shader)\s*:\s*`([\s\S]*?)`/g;
     let match;
-    
+
     while ((match = shaderRegex.exec(sourceText)) !== null) {
       shaderBlocks.push({
         code: match[2], // The shader code inside the template literal
@@ -138,15 +140,37 @@ export class ShaderASTTransformer {
    */
   private looksLikeShaderCode(code: string): boolean {
     const glslKeywords = [
-      'uniform', 'attribute', 'varying', 'gl_Position', 'gl_FragColor',
-      'texture2D', 'texture', 'main', 'void', 'vec2', 'vec3', 'vec4',
-      'mat2', 'mat3', 'mat4', 'float', 'int', 'bool', 'sampler2D',
-      '#extension', '#define', '#ifdef', '#ifndef', '#endif', '#if', '#else'
+      'uniform',
+      'attribute',
+      'varying',
+      'gl_Position',
+      'gl_FragColor',
+      'texture2D',
+      'texture',
+      'main',
+      'void',
+      'vec2',
+      'vec3',
+      'vec4',
+      'mat2',
+      'mat3',
+      'mat4',
+      'float',
+      'int',
+      'bool',
+      'sampler2D',
+      '#extension',
+      '#define',
+      '#ifdef',
+      '#ifndef',
+      '#endif',
+      '#if',
+      '#else',
     ];
-    
+
     // Count how many GLSL keywords appear in the code
-    const foundKeywords = glslKeywords.filter(keyword => code.includes(keyword));
-    
+    const foundKeywords = glslKeywords.filter((keyword) => code.includes(keyword));
+
     // If at least 3 GLSL keywords are found, consider it a shader
     return foundKeywords.length >= 3;
   }
@@ -167,7 +191,7 @@ export class ShaderASTTransformer {
     animations: ParsedAnimation[],
     config: ShaderMigrationConfig
   ): Promise<TransformationResult> {
-    const sourceCode = await import('fs').then(fs => fs.promises.readFile(filePath, 'utf-8'));
+    const sourceCode = await import('fs').then((fs) => fs.promises.readFile(filePath, 'utf-8'));
     const transformer = new ShaderASTTransformer(filePath, sourceCode, animations, config);
     return transformer.transform();
   }

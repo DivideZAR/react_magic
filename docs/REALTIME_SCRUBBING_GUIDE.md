@@ -14,26 +14,33 @@ Real-time Scrubbing provides enhanced preview capabilities with frame-by-frame s
 ## Components
 
 ### HighPerformanceScrubber
+
 The main scrubber component with basic functionality:
+
 - Frame-by-frame navigation
 - Time display
 - Playhead indicator
 - Thumbnail previews
 
 ### OptimizedScrubber
+
 An enhanced version with performance optimizations:
+
 - Memoized thumbnail generation
 - Preloading around current position
 - Optimized rendering for smoother scrubbing
 - Reduced re-renders
 
 ### ScrubberProvider
+
 Context provider that manages scrubbing state across components.
 
 ### useThumbnailGenerator
+
 Custom hook for generating and caching thumbnail previews with performance optimizations.
 
 ### useScrubberKeyboardControls
+
 Hook that adds keyboard shortcuts for enhanced scrubbing controls.
 
 ## Usage
@@ -45,16 +52,12 @@ import { ScrubberProvider, OptimizedScrubber } from './scrubber';
 
 const MyAnimation = () => {
   const { fps, durationInFrames } = useVideoConfig();
-  
+
   return (
     <ScrubberProvider durationInFrames={durationInFrames} fps={fps}>
       <div>
         {/* Your animated content */}
-        <OptimizedScrubber 
-          thumbnailInterval={5}
-          thumbnailWidth={80}
-          thumbnailHeight={45}
-        />
+        <OptimizedScrubber thumbnailInterval={5} thumbnailWidth={80} thumbnailHeight={45} />
       </div>
     </ScrubberProvider>
   );
@@ -68,7 +71,7 @@ import { useScrubber } from './scrubber';
 
 const MyControlComponent = () => {
   const { currentTime, goToFrame, goToNextFrame, goToPrevFrame } = useScrubber();
-  
+
   return (
     <div>
       <p>Current frame: {currentTime}</p>
@@ -82,16 +85,19 @@ const MyControlComponent = () => {
 ## Performance Optimizations
 
 ### Thumbnail Generation
+
 - Thumbnails are generated at intervals to reduce computational load
 - Thumbnails are cached and reused
 - Preloading around the current position for smoother scrubbing
 
 ### Rendering Optimization
+
 - Memoized components to prevent unnecessary re-renders
 - Efficient event handling to minimize performance impact
 - Virtualized thumbnail display showing only visible thumbnails
 
 ### Memory Management
+
 - Automatic cleanup of unused thumbnail cache entries
 - Efficient data structures for storing thumbnail references
 
@@ -108,18 +114,22 @@ const MyControlComponent = () => {
 ## API
 
 ### OptimizedScrubber Props
+
 - `thumbnailInterval`: Interval in frames to generate thumbnails (default: 5)
 - `thumbnailWidth`: Width of thumbnail previews (default: 80)
 - `thumbnailHeight`: Height of thumbnail previews (default: 45)
 - `children`: Child components to render with scrubber
 
 ### ScrubberProvider Props
+
 - `durationInFrames`: Total duration of the animation in frames
 - `fps`: Frames per second of the animation
 - `initialTime`: Initial frame to start at (default: 0)
 
 ### useScrubber Hook
+
 Provides access to scrubbing functionality:
+
 - `currentTime`: Current frame position
 - `durationInFrames`: Total duration in frames
 - `fps`: Frames per second
@@ -141,6 +151,7 @@ The scrubber is designed to work seamlessly with Remotion's frame-based animatio
 ## Performance Benchmarks
 
 The optimized scrubber achieves:
+
 - Sub-16ms frame processing for thumbnail generation
 - Under 100ms initial thumbnail load time
 - Smooth scrubbing experience even for long animations

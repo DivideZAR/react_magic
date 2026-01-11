@@ -25,22 +25,22 @@ export const useTimelineEditor = (durationInFrames: number, fps: number) => {
               id: 'kf-1',
               time: 0,
               properties: { x: 0, y: 0 },
-              label: 'Start Position'
+              label: 'Start Position',
             },
             {
               id: 'kf-2',
               time: fps * 2, // 2 seconds
               properties: { x: 100, y: 50 },
-              label: 'Mid Position'
+              label: 'Mid Position',
             },
             {
               id: 'kf-3',
               time: fps * 4, // 4 seconds
               properties: { x: 200, y: 0 },
-              label: 'End Position'
-            }
+              label: 'End Position',
+            },
           ],
-          color: '#3498db'
+          color: '#3498db',
         },
         {
           id: 'track-2',
@@ -50,23 +50,23 @@ export const useTimelineEditor = (durationInFrames: number, fps: number) => {
               id: 'kf-4',
               time: 0,
               properties: { opacity: 0 },
-              label: 'Hidden'
+              label: 'Hidden',
             },
             {
               id: 'kf-5',
               time: fps * 1, // 1 second
               properties: { opacity: 1 },
-              label: 'Visible'
+              label: 'Visible',
             },
             {
               id: 'kf-6',
               time: fps * 4, // 4 seconds
               properties: { opacity: 0.5 },
-              label: 'Semi-transparent'
-            }
+              label: 'Semi-transparent',
+            },
           ],
-          color: '#e74c3c'
-        }
+          color: '#e74c3c',
+        },
       ]);
     }
   }, [tracks.length, fps]);
@@ -74,10 +74,10 @@ export const useTimelineEditor = (durationInFrames: number, fps: number) => {
   // Playback simulation
   useEffect(() => {
     let interval: NodeJS.Timeout;
-    
+
     if (isPlaying) {
       interval = setInterval(() => {
-        setCurrentTime(prev => {
+        setCurrentTime((prev) => {
           const nextTime = prev + 1;
           if (nextTime >= durationInFrames) {
             setIsPlaying(false);
@@ -87,7 +87,7 @@ export const useTimelineEditor = (durationInFrames: number, fps: number) => {
         });
       }, 1000 / fps); // Match the FPS
     }
-    
+
     return () => {
       if (interval) clearInterval(interval);
     };
@@ -96,54 +96,67 @@ export const useTimelineEditor = (durationInFrames: number, fps: number) => {
   const addTrack = (track: Omit<TimelineTrack, 'id'>) => {
     const newTrack: TimelineTrack = {
       ...track,
-      id: `track-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`
+      id: `track-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
     };
     setTracks([...tracks, newTrack]);
   };
 
   const updateTrack = (trackId: string, updatedTrack: Partial<TimelineTrack>) => {
-    setTracks(tracks.map(track => 
-      track.id === trackId ? { ...track, ...updatedTrack } : track
-    ));
+    setTracks(
+      tracks.map((track) => (track.id === trackId ? { ...track, ...updatedTrack } : track))
+    );
   };
 
   const deleteTrack = (trackId: string) => {
-    setTracks(tracks.filter(track => track.id !== trackId));
+    setTracks(tracks.filter((track) => track.id !== trackId));
   };
 
   const addKeyframe = (trackId: string, keyframe: Omit<Keyframe, 'id'>) => {
     const newKeyframe: Keyframe = {
       ...keyframe,
-      id: `kf-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`
+      id: `kf-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
     };
-    
-    setTracks(tracks.map(track => 
-      track.id === trackId 
-        ? { ...track, keyframes: [...track.keyframes, newKeyframe].sort((a, b) => a.time - b.time) } 
-        : track
-    ));
+
+    setTracks(
+      tracks.map((track) =>
+        track.id === trackId
+          ? {
+              ...track,
+              keyframes: [...track.keyframes, newKeyframe].sort((a, b) => a.time - b.time),
+            }
+          : track
+      )
+    );
   };
 
-  const updateKeyframe = (trackId: string, keyframeId: string, updatedKeyframe: Partial<Keyframe>) => {
-    setTracks(tracks.map(track => {
-      if (track.id === trackId) {
-        return {
-          ...track,
-          keyframes: track.keyframes.map(kf => 
-            kf.id === keyframeId ? { ...kf, ...updatedKeyframe } : kf
-          )
-        };
-      }
-      return track;
-    }));
+  const updateKeyframe = (
+    trackId: string,
+    keyframeId: string,
+    updatedKeyframe: Partial<Keyframe>
+  ) => {
+    setTracks(
+      tracks.map((track) => {
+        if (track.id === trackId) {
+          return {
+            ...track,
+            keyframes: track.keyframes.map((kf) =>
+              kf.id === keyframeId ? { ...kf, ...updatedKeyframe } : kf
+            ),
+          };
+        }
+        return track;
+      })
+    );
   };
 
   const deleteKeyframe = (trackId: string, keyframeId: string) => {
-    setTracks(tracks.map(track => 
-      track.id === trackId 
-        ? { ...track, keyframes: track.keyframes.filter(kf => kf.id !== keyframeId) } 
-        : track
-    ));
+    setTracks(
+      tracks.map((track) =>
+        track.id === trackId
+          ? { ...track, keyframes: track.keyframes.filter((kf) => kf.id !== keyframeId) }
+          : track
+      )
+    );
   };
 
   const play = () => setIsPlaying(true);
@@ -161,20 +174,20 @@ export const useTimelineEditor = (durationInFrames: number, fps: number) => {
   // Calculate interpolated values for all tracks at the current time
   const getInterpolatedValues = () => {
     const values: Record<string, any> = {};
-    
-    tracks.forEach(track => {
+
+    tracks.forEach((track) => {
       track.keyframes.forEach((kf, idx) => {
         // Find the next keyframe to interpolate towards
         const nextKf = track.keyframes[idx + 1];
-        
+
         if (nextKf && currentTime >= kf.time && currentTime <= nextKf.time) {
           // Interpolate between current and next keyframe
           const progress = (currentTime - kf.time) / (nextKf.time - kf.time);
-          
+
           // Interpolate each property
           Object.entries(kf.properties).forEach(([prop, startValue]) => {
             const endValue = nextKf.properties[prop];
-            
+
             if (typeof startValue === 'number' && typeof endValue === 'number') {
               const interpolatedValue = startValue + (endValue - startValue) * progress;
               values[`${track.id}_${prop}`] = interpolatedValue;
@@ -196,7 +209,7 @@ export const useTimelineEditor = (durationInFrames: number, fps: number) => {
         }
       });
     });
-    
+
     return values;
   };
 
@@ -214,6 +227,6 @@ export const useTimelineEditor = (durationInFrames: number, fps: number) => {
     pause,
     stop,
     seekTo,
-    getInterpolatedValues
+    getInterpolatedValues,
   };
 };

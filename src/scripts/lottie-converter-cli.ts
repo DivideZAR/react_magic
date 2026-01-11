@@ -25,28 +25,26 @@ program
       // Read the Lottie JSON file
       const lottieJsonStr = await fs.readFile(inputFile, 'utf-8');
       const lottieJson = JSON.parse(lottieJsonStr);
-      
+
       // Convert the Lottie animation
       const converted = LottieToRemotionConverter.convert(lottieJson, {
         fps: parseInt(options.fps),
         width: parseInt(options.width),
         height: parseInt(options.height),
-        includeMetadata: options.metadata
+        includeMetadata: options.metadata,
       });
-      
+
       // Generate Remotion code
       const remotionCode = LottieToRemotionConverter.generateRemotionCode(converted);
-      
+
       // Determine output path
-      const outputPath = options.output || 
-        path.join(
-          path.dirname(inputFile), 
-          `${path.basename(inputFile, '.json')}-remotion.tsx`
-        );
-      
+      const outputPath =
+        options.output ||
+        path.join(path.dirname(inputFile), `${path.basename(inputFile, '.json')}-remotion.tsx`);
+
       // Write the output file
       await fs.writeFile(outputPath, remotionCode, 'utf-8');
-      
+
       console.log(`✓ Conversion completed successfully!`);
       console.log(`✓ Output written to: ${outputPath}`);
       console.log(`✓ Converted ${converted.length} layers`);
@@ -67,7 +65,7 @@ program
       // Read the Lottie JSON file
       const lottieJsonStr = await fs.readFile(inputFile, 'utf-8');
       const lottieJson = JSON.parse(lottieJsonStr);
-      
+
       // Extract basic information
       const info = {
         fileName: path.basename(inputFile),
@@ -78,10 +76,11 @@ program
         height: lottieJson.h,
         totalLayers: lottieJson.layers ? lottieJson.layers.length : 0,
         totalAssets: lottieJson.assets ? lottieJson.assets.length : 0,
-        hasAnimations: lottieJson.layers ? 
-          lottieJson.layers.some(layer => layer.ks && layer.ks.a === 1) : false
+        hasAnimations: lottieJson.layers
+          ? lottieJson.layers.some((layer) => layer.ks && layer.ks.a === 1)
+          : false,
       };
-      
+
       if (options.format === 'json') {
         console.log(JSON.stringify(info, null, 2));
       } else {
@@ -105,7 +104,10 @@ program
   .alias('bc')
   .description('Convert multiple Lottie files in a directory')
   .argument('<input-dir>', 'Directory containing Lottie JSON files')
-  .option('-o, --output-dir <output-dir>', 'Output directory for Remotion code (default: ./remotion-output)')
+  .option(
+    '-o, --output-dir <output-dir>',
+    'Output directory for Remotion code (default: ./remotion-output)'
+  )
   .option('-f, --fps <fps>', 'Frame rate for the output (default: 30)', '30')
   .option('-w, --width <width>', 'Canvas width (default: 1920)', '1920')
   .option('-h, --height <height>', 'Canvas height (default: 1080)', '1080')
@@ -113,58 +115,56 @@ program
     try {
       // Get all JSON files in the directory
       const files = await fs.readdir(inputDir);
-      const lottieFiles = files.filter(file => 
-        path.extname(file).toLowerCase() === '.json' &&
-        // Try to verify it's a lottie file by checking for required properties
-        file.toLowerCase().includes('lottie') || 
-        (async () => {
-          try {
-            const content = await fs.readFile(path.join(inputDir, file), 'utf-8');
-            const parsed = JSON.parse(content);
-            return 'v' in parsed && 'ip' in parsed && 'op' in parsed && 'layers' in parsed;
-          } catch {
-            return false;
-          }
-        })()
+      const lottieFiles = files.filter(
+        (file) =>
+          (path.extname(file).toLowerCase() === '.json' &&
+            // Try to verify it's a lottie file by checking for required properties
+            file.toLowerCase().includes('lottie')) ||
+          (async () => {
+            try {
+              const content = await fs.readFile(path.join(inputDir, file), 'utf-8');
+              const parsed = JSON.parse(content);
+              return 'v' in parsed && 'ip' in parsed && 'op' in parsed && 'layers' in parsed;
+            } catch {
+              return false;
+            }
+          })()
       );
-      
+
       if (lottieFiles.length === 0) {
         console.log('No Lottie JSON files found in the directory.');
         return;
       }
-      
+
       const outputDir = options.outputDir || './remotion-output';
       await fs.mkdir(outputDir, { recursive: true });
-      
+
       console.log(`Found ${lottieFiles.length} Lottie files. Converting...`);
-      
+
       for (const file of lottieFiles) {
         try {
           const inputFile = path.join(inputDir, file);
-          const outputFile = path.join(
-            outputDir, 
-            `${path.basename(file, '.json')}-remotion.tsx`
-          );
-          
+          const outputFile = path.join(outputDir, `${path.basename(file, '.json')}-remotion.tsx`);
+
           // Read and convert the file
           const lottieJsonStr = await fs.readFile(inputFile, 'utf-8');
           const lottieJson = JSON.parse(lottieJsonStr);
-          
+
           const converted = LottieToRemotionConverter.convert(lottieJson, {
             fps: parseInt(options.fps),
             width: parseInt(options.width),
-            height: parseInt(options.height)
+            height: parseInt(options.height),
           });
-          
+
           const remotionCode = LottieToRemotionConverter.generateRemotionCode(converted);
           await fs.writeFile(outputFile, remotionCode, 'utf-8');
-          
+
           console.log(`✓ Converted ${file}`);
         } catch (error) {
           console.error(`✗ Failed to convert ${file}: ${error.message}`);
         }
       }
-      
+
       console.log(`\n✓ Batch conversion completed. Files saved to: ${outputDir}`);
     } catch (error) {
       console.error(`Error in batch conversion: ${error.message}`);

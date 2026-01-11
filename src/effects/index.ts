@@ -1,23 +1,23 @@
 // Effects Module
-export { 
-  EffectComposerPipeline, 
-  BloomEffect, 
-  DepthOfFieldEffect, 
+export {
+  EffectComposerPipeline,
+  BloomEffect,
+  DepthOfFieldEffect,
   ChromaticAberrationEffect,
   AnimatedBloomEffect,
   AnimatedDepthOfFieldEffect,
-  AnimatedChromaticAberrationEffect
+  AnimatedChromaticAberrationEffect,
 } from './EffectComposerPipeline';
-export { 
-  getEffectPreset, 
-  EffectPreset, 
+export {
+  getEffectPreset,
+  EffectPreset,
   getPresetConfigWithAnimation,
-  EffectPresetConfig
+  EffectPresetConfig,
 } from './EffectPresets';
 export {
   SceneEffectManager,
   useSceneEffects,
   ObjectEffectWrapper,
-  createEffectConfig
+  createEffectConfig,
 } from './SceneEffectManager';
 export type { EffectConfig, AnimatedEffectConfig } from './EffectComposerPipeline';

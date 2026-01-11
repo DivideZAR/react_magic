@@ -17,7 +17,7 @@ interface TimelineEditorProviderProps {
 export const TimelineEditorProvider: React.FC<TimelineEditorProviderProps> = ({
   children,
   durationInFrames,
-  fps
+  fps,
 }) => {
   const timelineEditor = useTimelineEditor(durationInFrames, fps);
 
