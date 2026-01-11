@@ -234,6 +234,7 @@ const opacity = interpolate(frame, [0, 60], [0, 1], { easing: easeIn });
 5. Support for Framer Motion variants
 6. Add visual diff preview for migrations
 7. Add migration rollback functionality
+8. Enhance shader migration for complex procedural effects
 
 ## 📦 Dependencies
 

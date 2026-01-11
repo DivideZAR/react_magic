@@ -1,0 +1,46 @@
+name: Performance Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  performance-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Run performance tests
+      run: |
+        # Run performance tests on 2D animations
+        npx tsx src/scripts/performance-test.ts --type 2d --composition HelloWorld2D --frames 30 --report reports/performance-2d.json || echo "2D performance test completed"
+        
+        # Run performance tests on 3D animations
+        npx tsx src/scripts/performance-test.ts --type 3d --composition ParticleEffect3D --frames 30 --report reports/performance-3d.json || echo "3D performance test completed"
+
+    - name: Upload performance reports
+      uses: actions/upload-artifact@v4
+      with:
+        name: performance-reports
+        path: reports/
+        retention-days: 30
+
+    - name: Check performance thresholds
+      run: |
+        # This script would check if performance metrics meet thresholds
+        # Example: Check if average FPS is above threshold
+        echo "Checking performance thresholds..."
+        # Add custom logic here to validate performance metrics

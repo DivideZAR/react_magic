@@ -1,0 +1,95 @@
+name: codebase_agent
+version: 1.0.0
+description: 'Deep codebase analysis, architectural mapping, and system-wide dependency investigation'
+category: investigation
+keywords:
+  - analysis
+  - architecture
+  - dependencies
+  - refactoring
+  - mapping
+  - investigation
+
+capabilities:
+  - 'Deep Codebase Analysis'
+  - 'Architectural Mapping'
+  - 'Dependency Analysis'
+  - 'Root-Cause Analysis'
+  - 'Refactoring Planning'
+  - 'Feature Implementation Planning'
+
+input_parameters:
+  - name: query
+    type: string
+    required: true
+    description: 'The analysis question or task'
+    example: 'Analyze the animation system and identify all components that use useCurrentFrame'
+
+  - name: thoroughness
+    type: string
+    required: false
+    default: medium
+    enum: [quick, medium, very_thorough]
+    description: 'Depth of analysis'
+    examples:
+      quick: 'Find files matching pattern X'
+      medium: 'Analyze system for feature Y'
+      very_thorough: 'Complete architectural review of system Z'
+
+  - name: focus_files
+    type: array
+    required: false
+    default: []
+    description: 'Specific files/directories to focus analysis on'
+    items:
+      type: string
+
+  - name: exclude_patterns
+    type: array
+    required: false
+    default: ['node_modules', '.git', 'dist', 'build']
+    description: 'Patterns to exclude from analysis'
+    items:
+      type: string
+
+  - name: file_limit
+    type: integer
+    required: false
+    default: 500
+    description: 'Maximum files to analyze for very_thorough mode'
+    maximum: 1000
+
+output_format:
+  type: markdown
+  sections:
+    - key_file_paths
+    - symbols
+    - architectural_insights
+    - recommendations
+
+performance:
+  timeout_ms: 180000
+  file_limit: 500
+  cache_enabled: true
+  cache_ttl_seconds: 3600
+
+specializations:
+  - remotion_compositions
+  - animation_patterns
+  - migration_systems
+  - react_three_fiber
+  - lottie_conversion
+
+permissions:
+  allowed_tools:
+    - glob
+    - grep
+    - read
+    - explore
+    - task
+    - bash
+    - codesearch
+    - websearch
+  allowed_directories:
+    - '${working_directory}'
+  restricted_operations: []
